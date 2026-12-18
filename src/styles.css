@@ -1,3 +1,68 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/*
+ * Tokens de diseño — Despensa Don Tito
+ * Tailwind v4: lo definido en @theme genera utilidades (bg-brand-600, text-accent-500, ...).
+ */
+@theme {
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Verde de marca */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+
+  /* Ámbar de acento (precios, acciones secundarias, alertas de caja) */
+  --color-accent-100: #fef3c7;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-accent-700: #b45309;
+
+  /* Azul marino del header y bordes (referencias visuales en docs/referencias/) */
+  --color-ink-50: #eef2f7;
+  --color-ink-100: #dbe5f0;
+  --color-ink-200: #b7cbdf;
+  --color-ink-300: #87a9c6;
+  --color-ink-400: #5580a6;
+  --color-ink-500: #38618c;
+  --color-ink-600: #2a4d75;
+  --color-ink-700: #233f62;
+  --color-ink-800: #1d3a5c;
+  --color-ink-900: #162c46;
+  --color-ink-950: #0f2036;
+
+  /* Durazno de chips de categoría y botones de aviso (ej. cerrar caja) */
+  --color-peach-100: #fdeeda;
+  --color-peach-200: #fadcb5;
+  --color-peach-300: #f5c48a;
+  --color-peach-700: #8a5410;
+  --color-peach-800: #6e420c;
+
+  /* Rojo suave de acciones destructivas (quitar, borrar) */
+  --color-danger-50: #fff1f2;
+  --color-danger-100: #ffe0e4;
+  --color-danger-600: #be123c;
+  --color-danger-700: #9f1239;
+}
+
+@layer base {
+  body {
+    @apply bg-ink-50 font-sans text-stone-800 antialiased;
+  }
+
+  /* Foco de teclado siempre visible (regla UX del proyecto) */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+}

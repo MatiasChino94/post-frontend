@@ -42,3 +42,7 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Documentación y reglas locales (no se suben al repo)
+/AGENTS.md
+/docs/
