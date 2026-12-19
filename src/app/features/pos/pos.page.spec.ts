@@ -272,4 +272,30 @@ describe('PosPage', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Sin vuelto');
   });
+
+  it('la barra móvil de cobro abre el diálogo, con foco en el monto y Escape para salir', () => {
+    const fixture = crearPagina(true);
+    botonConTexto(fixture, 'Sumar').click();
+    fixture.detectChanges();
+
+    // En pantallas chicas el ticket queda abajo: la barra fija replica el COBRAR.
+    const todos: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    const botonesCobrar = todos.filter((b) => b.textContent?.includes('COBRAR') ?? false);
+    expect(botonesCobrar.length).toBeGreaterThanOrEqual(2);
+
+    // El último COBRAR en el DOM es el de la barra fija inferior.
+    botonesCobrar[botonesCobrar.length - 1]?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-payment-dialog')).not.toBeNull();
+
+    // Al abrir, el foco va directo al monto recibido (pago justo preseleccionado).
+    const activo = document.activeElement as HTMLElement | null;
+    expect(activo?.id).toBe('pago-recibido');
+
+    // Escape cierra el diálogo sin cobrar.
+    const backdrop = fixture.nativeElement.querySelector('app-payment-dialog div') as HTMLElement;
+    backdrop.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-payment-dialog')).toBeNull();
+  });
 });

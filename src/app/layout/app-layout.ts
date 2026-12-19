@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { AyudaDialog } from '../shared/ayuda-dialog';
 import { AppIcon, AppIconName } from '../shared/icons/app-icon';
 
 interface SectionInfo {
@@ -55,7 +56,7 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
  */
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, AppIcon],
+  imports: [RouterOutlet, RouterLink, AppIcon, AyudaDialog],
   template: `
     <div class="flex min-h-dvh flex-col">
       <header class="bg-ink-800 text-white shadow-sm">
@@ -115,7 +116,7 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
                 </a>
                 <button
                   type="button"
-                  title="Ayuda rápida — llega en la Fase 3 (POS)"
+                  (click)="mostrarAyuda.set(true)"
                   class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
                        text-ink-800 transition-colors hover:bg-ink-100"
                 >
@@ -141,6 +142,10 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
         <router-outlet />
       </main>
     </div>
+
+    @if (mostrarAyuda()) {
+      <app-ayuda-dialog (cerrado)="mostrarAyuda.set(false)" />
+    }
   `,
 })
 export class AppLayout {
@@ -149,6 +154,7 @@ export class AppLayout {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly section = signal<SectionInfo>(this.sectionFromUrl(this.router.url));
+  protected readonly mostrarAyuda = signal(false);
 
   constructor() {
     this.router.events
