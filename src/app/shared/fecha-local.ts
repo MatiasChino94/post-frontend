@@ -8,3 +8,9 @@ export function hoyLocal(fecha: Date = new Date()): string {
   const dia = String(fecha.getDate()).padStart(2, '0');
   return `${anio}-${mes}-${dia}`;
 }
+
+/** Suma días a una fecha `YYYY-MM-DD` en hora local (para presets de rango). */
+export function sumarDias(fechaIso: string, dias: number): string {
+  const [anio, mes, dia] = fechaIso.split('-').map(Number);
+  return hoyLocal(new Date(anio!, mes! - 1, dia! + dias));
+}

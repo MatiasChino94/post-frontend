@@ -5,7 +5,14 @@ import { Pipe, PipeTransform } from '@angular/core';
  * Se interpretan como hora local (nunca vía toISOString()).
  */
 function parsearLocal(valor: string): Date | null {
-  const fecha = new Date(valor.includes('T') ? valor : valor.replace(' ', 'T'));
+  // Solo fecha ("YYYY-MM-DD"): se interpreta al mediodía local para que la
+  // zona horaria no corra el día (new Date("2026-12-19") es UTC medianoche).
+  const normalizado = /^\d{4}-\d{2}-\d{2}$/.test(valor)
+    ? `${valor}T12:00:00`
+    : valor.includes('T')
+      ? valor
+      : valor.replace(' ', 'T');
+  const fecha = new Date(normalizado);
   return Number.isNaN(fecha.getTime()) ? null : fecha;
 }
 
