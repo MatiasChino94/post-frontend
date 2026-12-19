@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from '../core/auth.service';
 import { AppIcon, AppIconName } from '../shared/icons/app-icon';
 
 interface SectionInfo {
@@ -69,52 +70,70 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
             </div>
           </div>
 
-          @if (section().isHub) {
-            <nav aria-label="Accesos rápidos" class="flex flex-wrap items-center gap-2">
-              <a
-                routerLink="/productos"
-                class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
-                       text-ink-800 transition-colors hover:bg-ink-100"
-              >
-                <app-icon name="tag" class="h-5 w-5" />
-                Productos y Precios
-              </a>
-              <a
-                routerLink="/ventas"
-                class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
-                       text-ink-800 transition-colors hover:bg-ink-100"
-              >
-                <app-icon name="receipt" class="h-5 w-5" />
-                Ventas de hoy
-              </a>
-              <a
-                routerLink="/caja"
-                class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
-                       text-ink-800 transition-colors hover:bg-ink-100"
-              >
-                <app-icon name="calculator" class="h-5 w-5" />
-                Caja
-              </a>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-3">
+              <span class="hidden items-center gap-2 text-sm text-ink-100 xl:flex">
+                <app-icon name="user" class="h-5 w-5" />
+                {{ auth.usuario()?.usuario ?? '' }}
+              </span>
               <button
                 type="button"
-                title="Ayuda rápida — llega en la Fase 3 (POS)"
-                class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
-                       text-ink-800 transition-colors hover:bg-ink-100"
+                (click)="auth.logout()"
+                class="flex h-10 items-center gap-2 rounded-xl border border-white/40 px-3 text-sm
+                       font-semibold text-white transition-colors hover:bg-white/10"
               >
-                <app-icon name="help-circle" class="h-5 w-5" />
-                Ayuda rápida
+                <app-icon name="logout" class="h-5 w-5" />
+                Salir
               </button>
-            </nav>
-          } @else {
-            <a
-              routerLink="/pos"
-              class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
+            </div>
+
+            @if (section().isHub) {
+              <nav aria-label="Accesos rápidos" class="flex flex-wrap items-center gap-2">
+                <a
+                  routerLink="/productos"
+                  class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
+                       text-ink-800 transition-colors hover:bg-ink-100"
+                >
+                  <app-icon name="tag" class="h-5 w-5" />
+                  Productos y Precios
+                </a>
+                <a
+                  routerLink="/ventas"
+                  class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
+                       text-ink-800 transition-colors hover:bg-ink-100"
+                >
+                  <app-icon name="receipt" class="h-5 w-5" />
+                  Ventas de hoy
+                </a>
+                <a
+                  routerLink="/caja"
+                  class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
+                       text-ink-800 transition-colors hover:bg-ink-100"
+                >
+                  <app-icon name="calculator" class="h-5 w-5" />
+                  Caja
+                </a>
+                <button
+                  type="button"
+                  title="Ayuda rápida — llega en la Fase 3 (POS)"
+                  class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
+                       text-ink-800 transition-colors hover:bg-ink-100"
+                >
+                  <app-icon name="help-circle" class="h-5 w-5" />
+                  Ayuda rápida
+                </button>
+              </nav>
+            } @else {
+              <a
+                routerLink="/pos"
+                class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
                      text-ink-800 transition-colors hover:bg-ink-100"
-            >
-              <app-icon name="arrow-left" class="h-5 w-5" />
-              Volver a la Caja
-            </a>
-          }
+              >
+                <app-icon name="arrow-left" class="h-5 w-5" />
+                Volver a la Caja
+              </a>
+            }
+          </div>
         </div>
       </header>
 
@@ -125,6 +144,7 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
   `,
 })
 export class AppLayout {
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
