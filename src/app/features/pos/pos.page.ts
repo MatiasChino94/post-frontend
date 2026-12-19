@@ -101,7 +101,7 @@ const LIMITE_GRILLA = 50;
         </div>
       </div>
     } @else {
-      <div class="mx-auto w-full max-w-7xl">
+      <div class="mx-auto w-full max-w-7xl pb-24 lg:pb-0">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-2xl font-bold text-stone-800">Nueva venta</h1>
@@ -420,6 +420,31 @@ const LIMITE_GRILLA = 50;
             }
           </aside>
         </div>
+
+        @if (carrito.hayItems()) {
+          <div
+            class="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-bold tracking-wide text-stone-500 uppercase">
+                  Total a cobrar
+                </p>
+                <p class="truncate text-xl font-bold text-stone-800">
+                  {{ carrito.total() | moneda }}
+                </p>
+              </div>
+              <button
+                type="button"
+                (click)="mostrarCobro.set(true)"
+                class="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-bold text-white transition-opacity hover:opacity-90"
+              >
+                <app-icon name="cash" class="h-5 w-5" />
+                COBRAR
+              </button>
+            </div>
+          </div>
+        }
       </div>
     }
 

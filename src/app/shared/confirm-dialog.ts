@@ -13,6 +13,7 @@ import { AppIcon } from './icons/app-icon';
       class="fixed inset-0 z-40 grid place-items-center bg-ink-950/50 p-4"
       role="presentation"
       (click)="onBackdrop()"
+      (keydown.escape)="cancelled.emit()"
     >
       <div
         role="alertdialog"

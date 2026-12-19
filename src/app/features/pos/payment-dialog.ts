@@ -1,13 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  AfterViewInit,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -53,6 +56,7 @@ function generarClave(): string {
       class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
       role="presentation"
       (click)="cancelar()"
+      (keydown.escape)="cancelar()"
     >
       <section
         class="w-full max-w-lg rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
@@ -200,6 +204,7 @@ function generarClave(): string {
                 }
               </div>
               <input
+                #inputRecibido
                 id="pago-recibido"
                 type="number"
                 inputmode="decimal"
@@ -351,7 +356,7 @@ function generarClave(): string {
     </div>
   `,
 })
-export class PaymentDialog implements OnInit {
+export class PaymentDialog implements OnInit, AfterViewInit {
   private readonly ventasService = inject(VentasService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -432,9 +437,17 @@ export class PaymentDialog implements OnInit {
       .subscribe((valor) => this.recibidoMixto.set(valor));
   }
 
+  private readonly inputRecibido = viewChild<ElementRef<HTMLInputElement>>('inputRecibido');
+
   ngOnInit(): void {
     // Modo efectivo preseleccionado con "pago justo" (el vuelto se ajusta al tipear).
     this.controlRecibido.setValue(this.total());
+  }
+
+  ngAfterViewInit(): void {
+    const input = this.inputRecibido()?.nativeElement;
+    input?.focus();
+    input?.select();
   }
 
   protected elegirModo(modo: ModoCobro): void {
