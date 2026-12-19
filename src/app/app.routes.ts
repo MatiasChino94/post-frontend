@@ -1,10 +1,22 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth.guard';
 import { AppLayout } from './layout/app-layout';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'registro',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/login/registro.page').then((m) => m.RegistroPage),
+  },
+  {
     path: '',
     component: AppLayout,
+    canActivate: [authGuard],
     children: [
       { path: '', redirectTo: 'pos', pathMatch: 'full' },
       {
@@ -31,13 +43,5 @@ export const routes: Routes = [
       },
       { path: '**', redirectTo: 'pos' },
     ],
-  },
-  {
-    path: 'login',
-    loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
-  },
-  {
-    path: 'registro',
-    loadComponent: () => import('./features/login/registro.page').then((m) => m.RegistroPage),
   },
 ];

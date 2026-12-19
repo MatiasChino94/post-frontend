@@ -1,9 +1,13 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ToastContainer } from './shared/toast-container';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ToastContainer],
   selector: 'app-root',
-  template: '<router-outlet />',
+  template: `
+    <router-outlet />
+    <app-toast-container />
+  `,
 })
 export class App {}
