@@ -26,6 +26,11 @@ describe('pipes de fecha', () => {
     expect(hora.transform('2026-12-19 21:24:00')).toContain('21:24');
   });
 
+  it('una fecha sola (sin hora) no se corre de día por zona horaria', () => {
+    expect(corta.transform('2026-12-19')).toBe('19/12/2026');
+    expect(corta.transform('2026-01-01')).toBe('01/01/2026');
+  });
+
   it('acepta ISO con T y devuelve guión ante vacío o inválido', () => {
     expect(corta.transform('2026-01-05T09:05:00')).toBe('05/01/2026');
     expect(corta.transform(null)).toBe('—');
