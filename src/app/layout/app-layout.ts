@@ -60,8 +60,11 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
   template: `
     <div class="flex min-h-dvh flex-col">
       <header class="bg-ink-800 text-white shadow-sm">
-        <div class="flex min-h-18 flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-6">
-          <div class="flex items-center gap-3">
+        <div
+          class="flex min-h-18 flex-wrap items-center justify-between gap-3 px-4 py-3
+                 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:px-6"
+        >
+          <div class="flex items-center gap-3 lg:justify-self-start">
             <span class="rounded-lg bg-white p-2 text-ink-800">
               <app-icon [name]="section().icon" class="h-7 w-7" />
             </span>
@@ -71,25 +74,14 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="flex items-center gap-3">
-              <span class="hidden items-center gap-2 text-sm text-ink-100 xl:flex">
-                <app-icon name="user" class="h-5 w-5" />
-                {{ auth.usuario()?.usuario ?? '' }}
-              </span>
-              <button
-                type="button"
-                (click)="auth.logout()"
-                class="flex h-10 items-center gap-2 rounded-xl border border-white/40 px-3 text-sm
-                       font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                <app-icon name="logout" class="h-5 w-5" />
-                Salir
-              </button>
-            </div>
-
+          <div
+            class="order-3 flex w-full justify-center lg:order-none lg:w-auto lg:justify-self-center"
+          >
             @if (section().isHub) {
-              <nav aria-label="Accesos rápidos" class="flex flex-wrap items-center gap-2">
+              <nav
+                aria-label="Accesos rápidos"
+                class="flex flex-wrap items-center justify-center gap-2"
+              >
                 <a
                   routerLink="/productos"
                   class="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold
@@ -134,6 +126,22 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
                 Volver a la Caja
               </a>
             }
+          </div>
+
+          <div class="flex items-center gap-3 lg:justify-self-end">
+            <span class="hidden items-center gap-2 text-sm text-ink-100 xl:flex">
+              <app-icon name="user" class="h-5 w-5" />
+              {{ auth.usuario()?.usuario ?? '' }}
+            </span>
+            <button
+              type="button"
+              (click)="auth.logout()"
+              class="flex h-10 items-center gap-2 rounded-xl border border-white/40 px-3 text-sm
+                     font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              <app-icon name="logout" class="h-5 w-5" />
+              Salir
+            </button>
           </div>
         </div>
       </header>
