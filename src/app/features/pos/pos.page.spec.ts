@@ -191,7 +191,7 @@ describe('PosPage', () => {
     botonConTexto(fixture, 'Por monto').click();
     fixture.detectChanges();
     completarInput(fixture, '#peso-cantidad', '1000');
-    expect(fixture.nativeElement.textContent).toContain('Hasta 80 g');
+    expect(fixture.nativeElement.textContent).toContain('80 g');
 
     botonConTexto(fixture, 'Agregar al ticket').click();
     fixture.detectChanges();
@@ -203,6 +203,45 @@ describe('PosPage', () => {
     expect(ticket.textContent).toContain('0,080 kg');
     expect(ticket.textContent).toContain('1.000,00');
     expect(fixture.nativeElement.textContent).toMatch(/En ticket:\s+80 g/);
+  });
+
+  it('por monto respeta el monto exacto con decimales y lo suma a la línea existente', () => {
+    const fixture = crearPagina(true, [{ ...jamon, precio: 7000 }]);
+    botonConTexto(fixture, 'Elegir cantidad').click();
+    fixture.detectChanges();
+
+    botonConTexto(fixture, 'Por monto').click();
+    fixture.detectChanges();
+    completarInput(fixture, '#peso-cantidad', '1000');
+    expect(fixture.nativeElement.textContent).toContain('142,857 g');
+
+    botonConTexto(fixture, 'Agregar al ticket').click();
+    fixture.detectChanges();
+
+    const ticket = fixture.nativeElement.querySelector(
+      'aside[aria-label="Ticket de venta"]',
+    ) as HTMLElement;
+    let linea = ticket.querySelector('li') as HTMLElement;
+    expect(linea.textContent).toContain('142,857 g');
+    expect(linea.textContent).toContain('0,142857 kg');
+    expect(linea.textContent).toContain('1.000,00');
+    expect(ticket.textContent).not.toContain('994,00');
+    expect(fixture.nativeElement.textContent).toMatch(/En ticket:\s+142,857 g/);
+
+    // Se agrega otro monto igual sobre el mismo producto: la línea suma 2.000,00.
+    botonConTexto(fixture, 'Elegir cantidad').click();
+    fixture.detectChanges();
+    botonConTexto(fixture, 'Por monto').click();
+    fixture.detectChanges();
+    completarInput(fixture, '#peso-cantidad', '1000');
+    botonConTexto(fixture, 'Agregar al ticket').click();
+    fixture.detectChanges();
+
+    linea = ticket.querySelector('li') as HTMLElement;
+    expect(linea.textContent).toContain('285,714 g');
+    expect(linea.textContent).toContain('0,285714 kg');
+    expect(linea.textContent).toContain('2.000,00');
+    expect(ticket.textContent).toContain('2.000,00');
   });
 
   it('en el ticket, el peso se edita en gramos y los pasos suman o restan 100 g', () => {
@@ -244,11 +283,18 @@ describe('PosPage', () => {
     ) as HTMLButtonElement;
     expect(botonRestar.disabled).toBe(true);
 
-    // Una entrada inválida (gramos con decimales) vuelve a la última cantidad válida.
+    // Ahora el peso admite gramos con decimales.
     inputCantidad.value = '10.5';
     inputCantidad.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
-    expect(lineaJamon.textContent).toContain('100 g');
+    expect(lineaJamon.textContent).toContain('10,5 g');
+    expect(lineaJamon.textContent).toContain('0,0105 kg');
+
+    // Una entrada inválida (0) vuelve a la última cantidad válida.
+    inputCantidad.value = '0';
+    inputCantidad.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(lineaJamon.textContent).toContain('10,5 g');
   });
 
   it('Enter en el buscador con un producto por kg abre el diálogo en vez de sumar 1 kg', () => {

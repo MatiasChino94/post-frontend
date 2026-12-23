@@ -417,8 +417,8 @@ const LIMITE_GRILLA = 50;
                         <input
                           type="number"
                           inputmode="decimal"
-                          [step]="esPorPeso(item.unidadVenta) ? 1 : 0.001"
-                          [min]="esPorPeso(item.unidadVenta) ? 1 : 0.001"
+                          [step]="esPorPeso(item.unidadVenta) ? 0.000001 : 0.001"
+                          [min]="esPorPeso(item.unidadVenta) ? 0.000001 : 0.001"
                           [value]="
                             esPorPeso(item.unidadVenta)
                               ? gramosDesdeKg(item.cantidad)
@@ -759,7 +759,11 @@ export class PosPage implements OnInit, AfterViewInit {
     const input = evento.target as HTMLInputElement;
     const valor = Number.parseFloat(input.value);
     const porPeso = esPorPeso(item.unidadVenta);
-    const valido = Number.isFinite(valor) && valor > 0 && (!porPeso || Number.isInteger(valor));
+    const gramosValidos =
+      porPeso &&
+      Number.isFinite(valor) &&
+      Math.abs(valor * 1_000_000 - Math.round(valor * 1_000_000)) <= 1e-6;
+    const valido = Number.isFinite(valor) && valor > 0 && (!porPeso || gramosValidos);
     if (valido) {
       this.carrito.fijarCantidad(item.productoId, porPeso ? kgDesdeGramos(valor) : valor);
     } else {

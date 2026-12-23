@@ -132,7 +132,7 @@ describe('CantidadPesoDialog', () => {
 
     escribir(fixture, '1000');
     const texto = fixture.nativeElement.textContent as string;
-    expect(texto).toContain('Hasta 80 g');
+    expect(texto).toContain('80 g');
     expect(texto).toContain('0,080 kg');
     expect(texto).toContain('1.000,00');
     expect(texto).toContain('Tope del cliente');
@@ -143,28 +143,27 @@ describe('CantidadPesoDialog', () => {
     expect(confirmada).toBe(0.08);
   });
 
-  it('por monto redondea hacia abajo al gramo para no superar el tope', () => {
+  it('por monto respeta el monto exacto aunque la cantidad dé decimales', () => {
     const fixture = crearDialogo({ ...jamon, precio: 7000 });
     botonExacto(fixture, 'Por monto').click();
     fixture.detectChanges();
     escribir(fixture, '1000');
 
-    // 1000 / 7000 = 0,142857… kg → 142 g (143 g costaría 1001 > 1000).
+    // 1000 / 7000 = 0,142857142… kg → 142,857 g; 0,142857 × 7000 = 999,999 → 1.000,00
     const texto = fixture.nativeElement.textContent as string;
-    expect(texto).toContain('Hasta 142 g');
-    expect(texto).toContain('0,142 kg');
-    expect(texto).toContain('994,00');
-    expect(texto).toContain('diferencia:');
-    expect(texto).toContain('6,00');
-    expect(texto).not.toContain('1.001,00');
+    expect(texto).toContain('142,857 g');
+    expect(texto).toContain('0,142857 kg');
+    expect(texto).toContain('1.000,00');
+    expect(texto).not.toContain('994,00');
+    expect(texto).not.toContain('diferencia:');
 
     let confirmada: number | null = null;
     fixture.componentInstance.confirmada.subscribe((kg) => (confirmada = kg));
     botonExacto(fixture, 'Agregar al ticket').click();
-    expect(confirmada).toBe(0.142);
+    expect(confirmada).toBe(0.142857);
   });
 
-  it('por monto valida monto inválido, decimales de más y montos que no llegan a 1 g', () => {
+  it('por monto valida monto inválido, decimales de más y calcula centavos exactos', () => {
     const fixture = crearDialogo();
     botonExacto(fixture, 'Por monto').click();
     fixture.detectChanges();
@@ -182,13 +181,16 @@ describe('CantidadPesoDialog', () => {
     expect(fixture.nativeElement.textContent).toContain('hasta 2 decimales');
     expect(confirmar().disabled).toBe(true);
 
-    // 12.500/kg: $ 5 alcanza para 0,4 g → no llega a 1 g.
+    // 12.500/kg: $ 5 → 0,4 g exactos (se admite cantidad decimal).
     escribir(fixture, '5');
-    expect(fixture.nativeElement.textContent).toContain('no alcanza ni para 1 g');
-    expect(confirmar().disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('0,4 g');
+    expect(fixture.nativeElement.textContent).toContain('5,00');
+    expect(confirmar().disabled).toBe(false);
 
     escribir(fixture, '1000,50');
-    expect(fixture.nativeElement.textContent).toContain('Hasta 80 g');
+    expect(fixture.nativeElement.textContent).toContain('80,04 g');
+    expect(fixture.nativeElement.textContent).toContain('0,08004 kg');
+    expect(fixture.nativeElement.textContent).toContain('1.000,50');
     expect(confirmar().disabled).toBe(false);
   });
 

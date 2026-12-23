@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { Producto, UnidadVenta, VentaItemDto } from '../../core/models';
-import { normalizarUnidad } from '../../shared/unidad-venta';
+import { normalizarUnidad, redondearKg } from '../../shared/unidad-venta';
 
 export interface ItemCarrito {
   readonly productoId: number;
@@ -29,7 +29,8 @@ export function subtotalLinea(item: ItemCarrito): number {
 /**
  * Ticket de la venta en curso. El total acá es *vista previa*:
  * el oficial lo recalcula el back con los precios actuales de DB.
- * Las cantidades admiten hasta 3 decimales (venta por peso/granel).
+ * Las cantidades de peso admiten hasta 9 decimales de kg (para respetar
+ * montos exactos); el backend redondea con la misma precisión.
  */
 export class Carrito {
   private readonly itemsSig = signal<readonly ItemCarrito[]>([]);
@@ -41,13 +42,13 @@ export class Carrito {
   );
 
   readonly cantidadArticulos = computed(() =>
-    redondear3(this.itemsSig().reduce((suma, item) => suma + item.cantidad, 0)),
+    redondearKg(this.itemsSig().reduce((suma, item) => suma + item.cantidad, 0)),
   );
 
   readonly hayItems = computed(() => this.itemsSig().length > 0);
 
   agregar(producto: Producto, cantidad = 1): void {
-    const suma = redondear3(cantidad);
+    const suma = redondearKg(cantidad);
     if (!Number.isFinite(suma) || suma <= 0) return;
     const existente = this.itemsSig().find((item) => item.productoId === producto.id);
     if (!existente) {
@@ -68,9 +69,9 @@ export class Carrito {
     this.fijarCantidad(existente.productoId, existente.cantidad + suma);
   }
 
-  /** Fija la cantidad (3 decimales). Cantidad inválida o ≤ 0 quita la línea. */
+  /** Fija la cantidad (9 decimales). Cantidad inválida o ≤ 0 quita la línea. */
   fijarCantidad(productoId: number, cantidad: number): void {
-    const limpia = redondear3(cantidad);
+    const limpia = redondearKg(cantidad);
     this.itemsSig.update((items) =>
       !Number.isFinite(limpia) || limpia <= 0
         ? items.filter((item) => item.productoId !== productoId)

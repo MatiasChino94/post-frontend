@@ -28,13 +28,26 @@ describe('Carrito', () => {
     expect(carrito.cantidadArticulos()).toBe(2);
   });
 
-  it('admite cantidades decimales (peso) con hasta 3 decimales', () => {
+  it('admite cantidades decimales (peso) y conserva hasta 9 decimales', () => {
     const carrito = new Carrito();
     carrito.agregar(producto(2200), 0.5);
     carrito.agregar(producto(2200), 0.25);
 
     expect(carrito.items()[0]?.cantidad).toBe(0.75);
     expect(carrito.total()).toBe(1650);
+  });
+
+  it('conserva cantidades de peso con decimales largos para respetar el monto exacto', () => {
+    const carrito = new Carrito();
+    carrito.agregar(producto(7000, 1, 'kg'), 0.142857);
+
+    expect(carrito.items()[0]?.cantidad).toBe(0.142857);
+    // 7.000 × 0,142857 = 999,999 → 1.000,00
+    expect(carrito.total()).toBe(1000);
+
+    carrito.agregar(producto(7000, 1, 'kg'), 0.142857);
+    expect(carrito.items()[0]?.cantidad).toBe(0.285714);
+    expect(carrito.total()).toBe(2000);
   });
 
   it('el subtotal de línea redondea a 2 decimales igual que el back', () => {

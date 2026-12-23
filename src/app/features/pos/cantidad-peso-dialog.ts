@@ -19,6 +19,7 @@ import {
   formatearKg,
   gramosDesdeKg,
   kgDesdeGramos,
+  redondearKg,
 } from '../../shared/unidad-venta';
 import { redondear2, redondear3 } from './carrito';
 
@@ -47,9 +48,30 @@ function parsearNumero(texto: string): number | null {
 }
 
 /**
+ * Busca la cantidad en kg con la menor cantidad de decimales (entre 3 y 9)
+ * cuyo subtotal redondeado a centavos sea exactamente el monto pedido.
+ * El backend acepta y redondea cantidades de kg con 9 decimales.
+ */
+function kgExactoParaMonto(tope: number, precioKg: number): number | null {
+  const objetivo = tope / precioKg;
+  for (let decimales = 3; decimales <= 9; decimales++) {
+    const factor = 10 ** decimales;
+    const base = Math.round(objetivo * factor);
+    for (const delta of [0, 1, -1]) {
+      const unidades = base + delta;
+      if (unidades <= 0) continue;
+      const candidato = redondearKg(unidades / factor);
+      if (redondear2(precioKg * candidato) === tope) return candidato;
+    }
+  }
+  return null;
+}
+
+/**
  * Pide la cantidad real para productos que se venden por peso: por gramos/kg
- * o por monto en pesos (redondea hacia abajo al gramo para no pasarse).
- * La venta se guarda en kg (3 decimales = 1 g); acá solo hay vista previa.
+ * o por monto en pesos (calcula la cantidad exacta para que el subtotal
+ * coincida con el monto pedido, aunque dé decimales).
+ * La venta se guarda en kg; acá solo hay vista previa.
  */
 @Component({
   selector: 'app-cantidad-peso-dialog',
@@ -201,11 +223,7 @@ function parsearNumero(texto: string): number | null {
             <div class="flex items-end justify-between gap-3">
               <div>
                 <p class="text-2xl font-bold text-stone-800">
-                  @if (modo() === 'monto') {
-                    Hasta {{ formatearGramos(kg) }}
-                  } @else {
-                    {{ formatearGramos(kg) }}
-                  }
+                  {{ formatearGramos(kg) }}
                 </p>
                 <p class="mt-0.5 text-sm text-stone-500">
                   = {{ formatearKg(kg) }} × {{ producto().precio | moneda }} / kg
@@ -219,16 +237,12 @@ function parsearNumero(texto: string): number | null {
             @if (modo() === 'monto' && topeMonto(); as tope) {
               <p class="mt-3 border-t border-ink-800/10 pt-2 text-xs text-stone-600">
                 Tope del cliente: <strong>{{ tope | moneda }}</strong>
-                @if (diferenciaTope(); as diferencia) {
-                  · diferencia: {{ diferencia | moneda }}
-                }
               </p>
             }
           } @else {
             <p class="text-sm text-stone-500">
               @if (modo() === 'monto') {
-                Ingresá el monto que pidió el cliente para calcular cuántos gramos llevar sin
-                pasarse.
+                Ingresá el monto que pidió el cliente para calcular la cantidad exacta.
               } @else {
                 Ingresá la cantidad en gramos o kg para ver cuánto lleva y el subtotal.
               }
@@ -316,16 +330,19 @@ export class CantidadPesoDialog implements AfterViewInit {
         };
       }
       const tope = redondear2(numero);
-      const precioKg = this.producto().precio;
+      const precioKg = redondear2(this.producto().precio);
       if (!(precioKg > 0)) {
         return { kg: null, error: 'El producto no tiene un precio válido.', tope: null };
       }
-      // Siempre hacia abajo al gramo entero: la balanza no se pasa del tope.
-      const gramos = Math.floor((tope * 1000) / precioKg + 1e-9);
-      if (gramos < 1) {
-        return { kg: null, error: 'El monto no alcanza ni para 1 g.', tope };
+      const kg = kgExactoParaMonto(tope, precioKg);
+      if (kg === null) {
+        return {
+          kg: null,
+          error: 'No se puede calcular una cantidad exacta para ese monto.',
+          tope,
+        };
       }
-      return { kg: redondear3(kgDesdeGramos(gramos)), error: null, tope };
+      return { kg, error: null, tope };
     }
     if (this.unidad() === 'g') {
       if (!Number.isInteger(numero)) {
@@ -358,14 +375,6 @@ export class CantidadPesoDialog implements AfterViewInit {
   protected readonly subtotal = computed<number | null>(() => {
     const kg = this.cantidadKg();
     return kg === null ? null : redondear2(this.producto().precio * kg);
-  });
-
-  protected readonly diferenciaTope = computed<number | null>(() => {
-    const tope = this.topeMonto();
-    const subtotal = this.subtotal();
-    if (this.modo() !== 'monto' || tope === null || subtotal === null) return null;
-    const diferencia = redondear2(tope - subtotal);
-    return diferencia > 0 ? diferencia : null;
   });
 
   ngAfterViewInit(): void {

@@ -15,7 +15,7 @@ import { esPorPeso, simboloUnidad } from '../../shared/unidad-venta';
 
 const formatoCantidad = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
+  maximumFractionDigits: 9,
 });
 
 /**

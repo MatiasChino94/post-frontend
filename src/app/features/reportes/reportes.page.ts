@@ -14,7 +14,7 @@ type Preset = 'hoy' | 'ayer' | '7d' | '30d' | 'personalizado';
 
 const formatoCantidad = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
+  maximumFractionDigits: 9,
 });
 
 /**
