@@ -11,10 +11,11 @@ import { AppIcon } from '../../shared/icons/app-icon';
 import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
 import { clasesMetodoPago, textoMetodoPago } from '../../shared/metodo-pago';
+import { esPorPeso, simboloUnidad } from '../../shared/unidad-venta';
 
 const formatoCantidad = new Intl.NumberFormat('es-AR', {
   minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
+  maximumFractionDigits: 9,
 });
 
 /**
@@ -115,8 +116,14 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
                     </td>
                     <td class="py-2.5 pr-3 text-stone-700">
                       {{ formatearCantidad(item.cantidad) }}
+                      {{ simboloUnidad(item.unidad_venta) }}
                     </td>
-                    <td class="py-2.5 pr-3 text-stone-700">{{ item.precio_unitario | moneda }}</td>
+                    <td class="py-2.5 pr-3 text-stone-700">
+                      {{ item.precio_unitario | moneda }}
+                      @if (esPorPeso(item.unidad_venta)) {
+                        <span class="text-xs font-semibold text-stone-500"> / kg</span>
+                      }
+                    </td>
                     <td class="py-2.5 text-right font-semibold text-stone-800">
                       {{ item.subtotal | moneda }}
                     </td>
@@ -232,6 +239,8 @@ export class VentaDetalleDialog implements OnInit {
 
   protected readonly textoMetodoPago = textoMetodoPago;
   protected readonly clasesMetodoPago = clasesMetodoPago;
+  protected readonly esPorPeso = esPorPeso;
+  protected readonly simboloUnidad = simboloUnidad;
 
   ngOnInit(): void {
     this.cargarDetalle();

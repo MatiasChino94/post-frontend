@@ -7,6 +7,7 @@ const productoConFoto = {
   id: 1,
   nombre: 'Jamón Cocido 200 g',
   precio: 2950,
+  unidad_venta: 'unidad',
   codigo_barras: '7790001',
   categoria: 'Fiambres',
   imagen_url: '/uploads/productos/producto-1-123.jpg',
@@ -22,6 +23,17 @@ const productoSinFoto = {
   precio: 2600,
   codigo_barras: null,
   categoria: 'Panadería',
+  imagen_url: null,
+};
+
+const productoPorKg = {
+  ...productoConFoto,
+  id: 3,
+  nombre: 'Jamón Cocido a granel',
+  precio: 12500,
+  unidad_venta: 'kg',
+  codigo_barras: null,
+  categoria: 'Fiambres',
   imagen_url: null,
 };
 
@@ -76,17 +88,38 @@ describe('ProductosPage', () => {
     return httpMock.expectOne((r) => r.url.endsWith('/productos') && r.method === 'GET');
   }
 
-  function crearPagina(): ComponentFixture<ProductosPage> {
+  function crearPagina(
+    productos: readonly (typeof productoConFoto | typeof productoPorKg)[] = [
+      productoConFoto,
+      productoSinFoto,
+    ],
+  ): ComponentFixture<ProductosPage> {
     const fixture = TestBed.createComponent(ProductosPage);
     fixture.detectChanges();
     reqListar().flush({
-      productos: [productoConFoto, productoSinFoto],
-      total: 2,
+      productos,
+      total: productos.length,
       pagina: 1,
       limite: 50,
     });
     fixture.detectChanges();
     return fixture;
+  }
+
+  function elegirUnidad(
+    fixture: ComponentFixture<ProductosPage>,
+    unidad: 'unidad' | 'kg',
+    contenedor?: string,
+  ): void {
+    const raiz = contenedor
+      ? fixture.nativeElement.querySelector(contenedor)
+      : fixture.nativeElement;
+    const radio = raiz.querySelector(
+      `input[type="radio"][value="${unidad}"]`,
+    ) as HTMLInputElement | null;
+    expect(radio).not.toBeNull();
+    radio?.click();
+    fixture.detectChanges();
   }
 
   it('muestra la lista con foto prefijada al origen y placeholder cuando falta', () => {
@@ -114,6 +147,7 @@ describe('ProductosPage', () => {
     expect(req.request.body).toEqual({
       nombre: 'Aceite de Girasol 900 ml',
       precio: 2500,
+      unidad_venta: 'unidad',
       codigo_barras: null,
       categoria: null,
     });
@@ -171,6 +205,7 @@ describe('ProductosPage', () => {
     expect(req.request.body).toEqual({
       nombre: 'Jamón Cocido 200 g',
       precio: 3100,
+      unidad_venta: 'unidad',
       codigo_barras: '7790001',
       categoria: 'Fiambres',
     });
@@ -186,6 +221,87 @@ describe('ProductosPage', () => {
 
     expect(fixture.nativeElement.querySelector('app-producto-dialog')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Jamón Cocido 200 g');
+  });
+
+  it('el alta por kilogramo envía unidad_venta kg y cambia la etiqueta del precio', () => {
+    const fixture = crearPagina();
+    completarInput(fixture, '#prod-nombre', 'Jamón Cocido a granel');
+    elegirUnidad(fixture, 'kg');
+    expect(fixture.nativeElement.textContent).toContain('Precio por kg ($)');
+    completarInput(fixture, '#prod-precio', '12500');
+    enviarFormularioDe(fixture, '#prod-nombre');
+
+    const req = httpMock.expectOne((r) => r.url.endsWith('/productos') && r.method === 'POST');
+    expect(req.request.body).toEqual({
+      nombre: 'Jamón Cocido a granel',
+      precio: 12500,
+      unidad_venta: 'kg',
+      codigo_barras: null,
+      categoria: null,
+    });
+    req.flush({ ...productoPorKg, id: 9, nombre: 'Jamón Cocido a granel', precio: 12500 });
+
+    reqListar().flush({
+      productos: [productoPorKg],
+      total: 1,
+      pagina: 1,
+      limite: 50,
+    });
+    fixture.detectChanges();
+
+    // Tras guardar, el formulario vuelve a "Por unidad" y limpia el nombre.
+    const nombre = fixture.nativeElement.querySelector('#prod-nombre') as HTMLInputElement;
+    expect(nombre.value).toBe('');
+    const radioUnidad = fixture.nativeElement.querySelector(
+      'input[type="radio"][value="unidad"]',
+    ) as HTMLInputElement;
+    expect(radioUnidad.checked).toBe(true);
+  });
+
+  it('la lista marca los productos por kg con chip y precio por kg', () => {
+    const fixture = crearPagina([productoPorKg, productoConFoto]);
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Por kg');
+    expect(texto).toContain('12.500,00');
+    expect(texto).toContain('/ kg');
+    // El producto por unidad no lleva el chip.
+    const filas: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('li'));
+    const filaUnidad = filas.find((li) => li.textContent?.includes('Jamón Cocido 200 g'));
+    expect(filaUnidad?.textContent).not.toContain('Por kg');
+  });
+
+  it('el popup de edición precarga la unidad y permite cambiarla a kg', () => {
+    const fixture = crearPagina([productoConFoto]);
+    botonConTexto(fixture, 'Modificar').click();
+    fixture.detectChanges();
+
+    const radioUnidad = fixture.nativeElement.querySelector(
+      'app-producto-dialog input[type="radio"][value="unidad"]',
+    ) as HTMLInputElement;
+    expect(radioUnidad.checked).toBe(true);
+
+    elegirUnidad(fixture, 'kg', 'app-producto-dialog');
+    expect(fixture.nativeElement.textContent).toContain('Precio por kg ($)');
+    enviarFormularioDe(fixture, '#edit-precio');
+
+    const req = httpMock.expectOne((r) => r.url.endsWith('/productos/1') && r.method === 'PUT');
+    expect(req.request.body).toEqual({
+      nombre: 'Jamón Cocido 200 g',
+      precio: 2950,
+      unidad_venta: 'kg',
+      codigo_barras: '7790001',
+      categoria: 'Fiambres',
+    });
+    req.flush({ ...productoConFoto, unidad_venta: 'kg' });
+
+    reqListar().flush({
+      productos: [{ ...productoConFoto, unidad_venta: 'kg' }],
+      total: 1,
+      pagina: 1,
+      limite: 50,
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Por kg');
   });
 
   it('la búsqueda espera 300 ms (debounce) antes de pedir al servidor', () => {

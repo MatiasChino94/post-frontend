@@ -50,6 +50,7 @@ const detalleResp = {
       producto_id: 1,
       nombre_producto: 'Jamón Cocido 200 g',
       cantidad: 1,
+      unidad_venta: 'unidad',
       precio_unitario: 2950,
       subtotal: 2950,
     },
@@ -57,6 +58,7 @@ const detalleResp = {
       producto_id: 3,
       nombre_producto: 'Azúcar Común 1 kg',
       cantidad: 2,
+      unidad_venta: 'kg',
       precio_unitario: 1975,
       subtotal: 3950,
     },
@@ -220,6 +222,9 @@ describe('VentasPage', () => {
     let texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Jamón Cocido 200 g');
     expect(texto).toContain('Azúcar Común 1 kg');
+    expect(texto).toContain('1 u.');
+    expect(texto).toContain('2 kg');
+    expect(texto).toContain('/ kg');
     expect(texto).toContain('10.000,00');
     expect(texto).toContain('3.100,00');
 

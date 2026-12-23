@@ -9,11 +9,12 @@ import {
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { urlImagen } from '../../core/api.config';
-import { Producto } from '../../core/models';
+import { Producto, UnidadVenta } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ProductosService } from '../../services/productos.service';
 import { AppIcon } from '../../shared/icons/app-icon';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
+import { esPorPeso } from '../../shared/unidad-venta';
 import { FotoPicker } from './foto-picker';
 import { ProductoDialog } from './producto-dialog';
 
@@ -34,8 +35,8 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
 /**
  * Productos y precios: alta en panel izquierdo y lista buscable a la derecha
  * (según `docs/referencias/lista_de_productos_y_precios.JPG`).
- * La presentación ("200 g", "1 kg") va en el nombre: el back no tiene
- * un campo "cómo se vende".
+ * La presentación ("200 g", "1 kg") va en el nombre; `unidad_venta`
+ * define si el precio es por unidad o por kilogramo (venta por peso).
  */
 @Component({
   selector: 'app-productos-page',
@@ -95,10 +96,42 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
               </p>
             }
 
+            <fieldset class="mt-5">
+              <legend class="text-sm font-semibold text-stone-800">3. ¿Cómo se vende?</legend>
+              <div class="mt-1.5 grid grid-cols-2 gap-3">
+                <label class="cursor-pointer">
+                  <input
+                    type="radio"
+                    formControlName="unidad_venta"
+                    value="unidad"
+                    class="peer sr-only"
+                  />
+                  <span
+                    class="flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 transition-colors peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
+                  >
+                    Por unidad
+                  </span>
+                </label>
+                <label class="cursor-pointer">
+                  <input
+                    type="radio"
+                    formControlName="unidad_venta"
+                    value="kg"
+                    class="peer sr-only"
+                  />
+                  <span
+                    class="flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 transition-colors peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
+                  >
+                    Por kilogramo (kg)
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
             <div class="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <label for="prod-codigo" class="block text-sm font-semibold text-stone-800">
-                  3. Código de barras <span class="font-normal text-stone-400">(opcional)</span>
+                  4. Código de barras <span class="font-normal text-stone-400">(opcional)</span>
                 </label>
                 <input
                   id="prod-codigo"
@@ -118,9 +151,13 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
                 }
               </div>
               <div>
-                <label for="prod-precio" class="block text-sm font-semibold text-stone-800"
-                  >4. Precio ($)</label
-                >
+                <label for="prod-precio" class="block text-sm font-semibold text-stone-800">
+                  @if (formAlta.controls.unidad_venta.value === 'kg') {
+                    5. Precio por kg ($)
+                  } @else {
+                    5. Precio ($)
+                  }
+                </label>
                 <input
                   id="prod-precio"
                   type="number"
@@ -138,7 +175,7 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
             </div>
 
             <span class="mt-5 block text-sm font-semibold text-stone-800" id="prod-foto-label">
-              5. Foto del producto <span class="font-normal text-stone-400">(opcional)</span>
+              6. Foto del producto <span class="font-normal text-stone-400">(opcional)</span>
             </span>
             <div class="mt-1.5" aria-labelledby="prod-foto-label">
               <app-foto-picker
@@ -291,6 +328,13 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
                           Inactivo
                         </span>
                       }
+                      @if (esPorPeso(producto.unidad_venta)) {
+                        <span
+                          class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-800"
+                        >
+                          Por kg
+                        </span>
+                      }
                     </div>
                     <p class="mt-1 truncate text-base font-bold text-stone-800">
                       {{ producto.nombre }}
@@ -302,6 +346,9 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
 
                   <p class="shrink-0 text-lg font-bold text-stone-800">
                     {{ producto.precio | moneda }}
+                    @if (esPorPeso(producto.unidad_venta)) {
+                      <span class="text-sm font-semibold text-stone-500"> / kg</span>
+                    }
                   </p>
 
                   <button
@@ -360,6 +407,7 @@ export class ProductosPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly categoriasSugeridas = CATEGORIAS_SUGERIDAS;
+  protected readonly esPorPeso = esPorPeso;
 
   protected readonly productos = signal<readonly Producto[]>([]);
   protected readonly total = signal(0);
@@ -384,6 +432,7 @@ export class ProductosPage implements OnInit {
   protected readonly formAlta = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
     categoria: ['', [Validators.maxLength(60)]],
+    unidad_venta: this.fb.control<UnidadVenta>('unidad'),
     codigo_barras: ['', [Validators.maxLength(60)]],
     precio: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(0)],
@@ -452,6 +501,7 @@ export class ProductosPage implements OnInit {
       .crear({
         nombre: valor.nombre.trim(),
         precio: valor.precio ?? 0,
+        unidad_venta: valor.unidad_venta,
         codigo_barras: valor.codigo_barras.trim() || null,
         categoria: valor.categoria.trim() || null,
       })

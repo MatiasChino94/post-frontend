@@ -36,10 +36,13 @@ export interface ParametrosPaginacion {
 
 // --- Productos ---
 
+export type UnidadVenta = 'unidad' | 'kg';
+
 export interface Producto {
   readonly id: number;
   readonly nombre: string;
   readonly precio: number;
+  readonly unidad_venta: UnidadVenta;
   readonly codigo_barras: string | null;
   readonly categoria: string | null;
   readonly imagen_url: string | null;
@@ -51,6 +54,7 @@ export interface Producto {
 export interface ProductoDto {
   readonly nombre: string;
   readonly precio: number;
+  readonly unidad_venta?: UnidadVenta;
   readonly codigo_barras?: string | null;
   readonly categoria?: string | null;
 }
@@ -112,6 +116,7 @@ export interface VentaItem {
   readonly producto_id: number;
   readonly nombre_producto: string;
   readonly cantidad: number;
+  readonly unidad_venta: UnidadVenta;
   readonly precio_unitario: number;
   readonly subtotal: number;
 }
@@ -290,6 +295,7 @@ export interface ReporteTopProductos {
   readonly productos: readonly {
     readonly producto_id: number;
     readonly nombre_producto: string;
+    readonly unidad_venta: UnidadVenta;
     readonly cantidad: number;
     readonly total: number;
   }[];
