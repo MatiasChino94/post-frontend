@@ -300,7 +300,7 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
                 type="button"
                 (click)="abrirDetalle(venta)"
                 [attr.aria-label]="'Ver detalle de la venta ' + venta.id"
-                class="block w-full rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-sm transition-colors hover:border-ink-300"
+                class="group block w-full cursor-pointer rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-sm transition-all hover:border-ink-300 hover:bg-ink-50/30 hover:shadow"
                 [class.opacity-60]="venta.anulada"
               >
                 <span class="flex flex-wrap items-center gap-3">
@@ -336,12 +336,19 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
                     {{ venta.total | moneda }}
                   </span>
                 </span>
-                <span class="mt-2 block text-sm text-stone-500">
-                  Venta #{{ venta.id }}
-                  @if (venta.usuario) {
-                    · {{ venta.usuario }}
-                  }
-                  · Tocá para ver el detalle
+                <span class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <span class="text-sm text-stone-500">
+                    Venta #{{ venta.id }}
+                    @if (venta.usuario) {
+                      · {{ venta.usuario }}
+                    }
+                  </span>
+                  <span
+                    class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink-200 bg-ink-50 px-3.5 text-sm font-semibold text-ink-800 transition-colors group-hover:border-ink-800 group-hover:bg-ink-800 group-hover:text-white"
+                  >
+                    <app-icon name="eye" class="h-4 w-4" />
+                    Ver detalle
+                  </span>
                 </span>
               </button>
             </li>
