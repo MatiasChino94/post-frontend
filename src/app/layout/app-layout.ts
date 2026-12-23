@@ -75,7 +75,7 @@ const DEFAULT_SECTION: SectionInfo = SECTIONS['pos']!;
           </div>
 
           <div
-            class="order-3 flex w-full justify-center lg:order-none lg:w-auto lg:justify-self-center"
+            class="order-3 flex w-full justify-center lg:order-0 lg:w-auto lg:justify-self-center"
           >
             @if (section().isHub) {
               <nav
