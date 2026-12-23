@@ -12,7 +12,7 @@ import { AuthCard } from './auth-card';
   imports: [ReactiveFormsModule, RouterLink, AppIcon, AuthCard],
   template: `
     <app-auth-card
-      title="Despensa Don Tito"
+      title="Almacen Norma"
       subtitle="Ingresá tu usuario y contraseña para abrir la caja."
     >
       @if (recienRegistrado()) {
@@ -34,7 +34,7 @@ import { AuthCard } from './auth-card';
             id="login-usuario"
             type="text"
             formControlName="usuario"
-            placeholder="Ej. dontito"
+            placeholder="Ej. norma"
             autocomplete="username"
             class="h-12 w-full rounded-xl border border-stone-300 bg-white pr-3 pl-10 text-sm
                    placeholder:text-stone-400"

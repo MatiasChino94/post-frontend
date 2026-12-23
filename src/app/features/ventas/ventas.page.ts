@@ -38,7 +38,7 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
             {{ esHoy() ? 'Ventas de hoy' : 'Ventas del rango' }}
           </h1>
           <p class="mt-1 text-sm text-stone-500">
-            Despensa Don Tito · Resumen del turno actual y ventas anteriores.
+            Almacen Norma · Resumen del turno actual y ventas anteriores.
           </p>
         </div>
         <button

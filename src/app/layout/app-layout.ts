@@ -16,32 +16,32 @@ interface SectionInfo {
 
 const SECTIONS: Readonly<Record<string, SectionInfo>> = {
   pos: {
-    title: 'Despensa Don Tito',
+    title: 'Almacen Norma',
     subtitle: 'Caja de mostrador · Turno de hoy',
     icon: 'store',
     isHub: true,
   },
   productos: {
     title: 'Productos y Precios',
-    subtitle: 'Despensa Don Tito · Agregar nuevos o cambiar precios',
+    subtitle: 'Almacen Norma · Agregar nuevos o cambiar precios',
     icon: 'tag',
     isHub: false,
   },
   ventas: {
     title: 'Ventas de hoy',
-    subtitle: 'Despensa Don Tito · Resumen del turno actual',
+    subtitle: 'Almacen Norma · Resumen del turno actual',
     icon: 'receipt',
     isHub: false,
   },
   caja: {
     title: 'Caja',
-    subtitle: 'Despensa Don Tito · Apertura, movimientos y cierre',
+    subtitle: 'Almacen Norma · Apertura, movimientos y cierre',
     icon: 'calculator',
     isHub: false,
   },
   reportes: {
     title: 'Reportes',
-    subtitle: 'Despensa Don Tito · Resumen por período',
+    subtitle: 'Almacen Norma · Resumen por período',
     icon: 'chart',
     isHub: false,
   },

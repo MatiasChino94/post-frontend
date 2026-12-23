@@ -25,7 +25,7 @@ import { AuthCard } from './auth-card';
             id="registro-usuario"
             type="text"
             formControlName="usuario"
-            placeholder="Ej. dontito"
+            placeholder="Ej. norma"
             autocomplete="username"
             class="h-12 w-full rounded-xl border border-stone-300 bg-white pr-3 pl-10 text-sm
                    placeholder:text-stone-400"
