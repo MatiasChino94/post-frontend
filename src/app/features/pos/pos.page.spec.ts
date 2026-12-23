@@ -435,8 +435,8 @@ describe('PosPage', () => {
     botonConTexto(fixture, 'Mixto').click();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('#pago-recibido-mixto')).toBeNull();
     completarInput(fixture, '#pago-parte', '1200');
-    completarInput(fixture, '#pago-recibido-mixto', '1200');
     expect(fixture.nativeElement.textContent).toContain('800,00');
 
     botonConTexto(fixture, 'Confirmar cobro').click();
