@@ -22,8 +22,15 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
 import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
-import { esPorPeso, simboloUnidad } from '../../shared/unidad-venta';
-import { Carrito } from './carrito';
+import {
+  esPorPeso,
+  formatearGramos,
+  formatearKg,
+  gramosDesdeKg,
+  kgDesdeGramos,
+} from '../../shared/unidad-venta';
+import { CantidadPesoDialog } from './cantidad-peso-dialog';
+import { Carrito, ItemCarrito, subtotalLinea } from './carrito';
 import { PaymentDialog } from './payment-dialog';
 
 const LIMITE_GRILLA = 50;
@@ -44,6 +51,7 @@ const LIMITE_GRILLA = 50;
     MonedaPipe,
     FechaHoraPipe,
     PaymentDialog,
+    CantidadPesoDialog,
   ],
   template: `
     @if (cargandoCaja()) {
@@ -256,9 +264,11 @@ const LIMITE_GRILLA = 50;
                         <span
                           class="absolute top-2 right-2 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white"
                         >
-                          En ticket: {{ carrito.cantidadDe(producto.id) }}
+                          En ticket:
                           @if (esPorPeso(producto.unidad_venta)) {
-                            kg
+                            {{ formatearGramos(carrito.cantidadDe(producto.id)) }}
+                          } @else {
+                            {{ carrito.cantidadDe(producto.id) }}
                           }
                         </span>
                       }
@@ -284,7 +294,7 @@ const LIMITE_GRILLA = 50;
                     >
                       {{ producto.nombre }}
                     </h2>
-                    <div class="mt-auto flex items-end justify-between gap-2 pt-3">
+                    <div class="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
                       <p class="text-lg font-bold text-stone-800">
                         {{ producto.precio | moneda }}
                         @if (esPorPeso(producto.unidad_venta)) {
@@ -294,11 +304,16 @@ const LIMITE_GRILLA = 50;
                       <button
                         type="button"
                         (click)="agregar(producto)"
+                        [attr.aria-label]="
+                          esPorPeso(producto.unidad_venta)
+                            ? 'Elegir cantidad en gramos o kg de ' + producto.nombre
+                            : 'Sumar ' + producto.nombre
+                        "
                         class="flex h-11 items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5
                                text-sm font-bold text-stone-700 transition-colors hover:border-brand-600 hover:text-brand-700"
                       >
                         <app-icon name="plus" class="h-4 w-4" />
-                        Sumar
+                        {{ esPorPeso(producto.unidad_venta) ? 'Elegir cantidad' : 'Sumar' }}
                       </button>
                     </div>
                   </article>
@@ -368,50 +383,65 @@ const LIMITE_GRILLA = 50;
                             cada uno
                           }
                         </p>
+                        @if (esPorPeso(item.unidadVenta)) {
+                          <p class="mt-1 text-sm font-semibold text-stone-700">
+                            {{ formatearGramos(item.cantidad) }}
+                            <span class="font-normal text-stone-500">
+                              ({{ formatearKg(item.cantidad) }} ×
+                              {{ item.precioUnitario | moneda }} / kg)
+                            </span>
+                          </p>
+                        }
                       </div>
                       <p class="shrink-0 text-lg font-bold text-stone-800">
-                        {{ item.precioUnitario * item.cantidad | moneda }}
+                        {{ subtotalLinea(item) | moneda }}
                       </p>
                     </div>
                     <div class="mt-2.5 flex items-center justify-between gap-2">
                       <div class="flex items-center gap-1.5">
                         <button
                           type="button"
-                          (click)="carrito.fijarCantidad(item.productoId, item.cantidad - 1)"
+                          (click)="restarCantidad(item)"
+                          [disabled]="!puedeRestar(item)"
                           [attr.aria-label]="
-                            'Quitar 1 ' +
-                            (esPorPeso(item.unidadVenta) ? 'kg' : 'unidad') +
+                            'Quitar ' +
+                            (esPorPeso(item.unidadVenta) ? '100 g' : '1 unidad') +
                             ' de ' +
                             item.nombre
                           "
-                          class="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
+                          class="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700
+                                 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <app-icon name="minus" class="h-4 w-4" />
                         </button>
                         <input
                           type="number"
                           inputmode="decimal"
-                          step="0.001"
-                          min="0.001"
-                          [value]="item.cantidad"
-                          (change)="alCambiarCantidad(item.productoId, $event)"
+                          [step]="esPorPeso(item.unidadVenta) ? 1 : 0.001"
+                          [min]="esPorPeso(item.unidadVenta) ? 1 : 0.001"
+                          [value]="
+                            esPorPeso(item.unidadVenta)
+                              ? gramosDesdeKg(item.cantidad)
+                              : item.cantidad
+                          "
+                          (change)="alCambiarCantidad(item, $event)"
                           [attr.aria-label]="
                             'Cantidad de ' +
                             item.nombre +
                             ' en ' +
-                            (esPorPeso(item.unidadVenta) ? 'kg' : 'unidades')
+                            (esPorPeso(item.unidadVenta) ? 'gramos' : 'unidades')
                           "
                           class="h-11 w-24 rounded-xl border border-stone-300 bg-white px-2 text-center text-base font-semibold"
                         />
                         <span class="w-6 text-sm font-semibold text-stone-500" aria-hidden="true">
-                          {{ simboloUnidad(item.unidadVenta) }}
+                          {{ esPorPeso(item.unidadVenta) ? 'g' : 'u.' }}
                         </span>
                         <button
                           type="button"
-                          (click)="carrito.fijarCantidad(item.productoId, item.cantidad + 1)"
+                          (click)="sumarCantidad(item)"
                           [attr.aria-label]="
-                            'Agregar 1 ' +
-                            (esPorPeso(item.unidadVenta) ? 'kg' : 'unidad') +
+                            'Agregar ' +
+                            (esPorPeso(item.unidadVenta) ? '100 g' : '1 unidad') +
                             ' de ' +
                             item.nombre
                           "
@@ -508,6 +538,14 @@ const LIMITE_GRILLA = 50;
         (sinCaja)="alQuedarseSinCaja()"
       />
     }
+
+    @if (productoPesando(); as producto) {
+      <app-cantidad-peso-dialog
+        [producto]="producto"
+        (confirmada)="alConfirmarPeso($event)"
+        (cancelada)="cancelarPeso()"
+      />
+    }
   `,
 })
 export class PosPage implements OnInit, AfterViewInit {
@@ -518,7 +556,10 @@ export class PosPage implements OnInit, AfterViewInit {
 
   protected readonly carrito = new Carrito();
   protected readonly esPorPeso = esPorPeso;
-  protected readonly simboloUnidad = simboloUnidad;
+  protected readonly formatearGramos = formatearGramos;
+  protected readonly formatearKg = formatearKg;
+  protected readonly gramosDesdeKg = gramosDesdeKg;
+  protected readonly subtotalLinea = subtotalLinea;
 
   protected readonly cargandoCaja = signal(true);
   protected readonly cajaAbierta = signal(false);
@@ -538,6 +579,7 @@ export class PosPage implements OnInit, AfterViewInit {
 
   protected readonly mostrarCobro = signal(false);
   protected readonly confirmarBorrar = signal(false);
+  protected readonly productoPesando = signal<Producto | null>(null);
 
   protected readonly busqueda = new FormControl('', { nonNullable: true });
 
@@ -660,26 +702,69 @@ export class PosPage implements OnInit, AfterViewInit {
   }
 
   protected agregar(producto: Producto): void {
+    if (esPorPeso(producto.unidad_venta)) {
+      this.productoPesando.set(producto);
+      return;
+    }
     this.carrito.agregar(producto);
   }
 
   protected agregarPrimero(): void {
     const primero = this.productos()[0];
     if (!primero) return;
-    this.carrito.agregar(primero);
+    if (esPorPeso(primero.unidad_venta)) {
+      this.productoPesando.set(primero);
+    } else {
+      this.carrito.agregar(primero);
+    }
     this.busqueda.setValue('');
+    if (!esPorPeso(primero.unidad_venta)) {
+      this.buscadorInput()?.nativeElement.focus();
+    }
+  }
+
+  protected alConfirmarPeso(cantidadKg: number): void {
+    const producto = this.productoPesando();
+    if (!producto) return;
+    this.carrito.agregar(producto, cantidadKg);
+    this.productoPesando.set(null);
     this.buscadorInput()?.nativeElement.focus();
   }
 
-  protected alCambiarCantidad(productoId: number, evento: Event): void {
+  protected cancelarPeso(): void {
+    this.productoPesando.set(null);
+    this.buscadorInput()?.nativeElement.focus();
+  }
+
+  protected restarCantidad(item: ItemCarrito): void {
+    if (!this.puedeRestar(item)) return;
+    this.carrito.fijarCantidad(
+      item.productoId,
+      esPorPeso(item.unidadVenta) ? item.cantidad - 0.1 : item.cantidad - 1,
+    );
+  }
+
+  protected sumarCantidad(item: ItemCarrito): void {
+    this.carrito.fijarCantidad(
+      item.productoId,
+      esPorPeso(item.unidadVenta) ? item.cantidad + 0.1 : item.cantidad + 1,
+    );
+  }
+
+  protected puedeRestar(item: ItemCarrito): boolean {
+    return !esPorPeso(item.unidadVenta) || gramosDesdeKg(item.cantidad) > 100;
+  }
+
+  protected alCambiarCantidad(item: ItemCarrito, evento: Event): void {
     const input = evento.target as HTMLInputElement;
     const valor = Number.parseFloat(input.value);
-    const actual = this.carrito.cantidadDe(productoId);
-    if (Number.isFinite(valor) && valor > 0) {
-      this.carrito.fijarCantidad(productoId, valor);
-    } else if (actual > 0) {
+    const porPeso = esPorPeso(item.unidadVenta);
+    const valido = Number.isFinite(valor) && valor > 0 && (!porPeso || Number.isInteger(valor));
+    if (valido) {
+      this.carrito.fijarCantidad(item.productoId, porPeso ? kgDesdeGramos(valor) : valor);
+    } else {
       // Entrada inválida: volver a la última cantidad válida.
-      input.value = String(actual);
+      input.value = String(porPeso ? gramosDesdeKg(item.cantidad) : item.cantidad);
     }
   }
 
