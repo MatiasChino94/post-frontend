@@ -25,15 +25,6 @@ import { redondear2 } from './carrito';
 
 type ModoCobro = 'efectivo' | 'transferencia' | 'mixto';
 
-const BILLETES = [500, 1000, 2000, 5000, 10000, 20000] as const;
-
-const formateadorMoneda = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 function generarClave(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `venta-${Date.now()}-${Math.floor(Math.random() * 1_000_000_000)}`;
@@ -183,26 +174,11 @@ function generarClave(): string {
           @switch (modo()) {
             @case ('efectivo') {
               <label for="pago-recibido" class="mt-6 block text-sm font-semibold text-stone-800">
-                ¿Con cuánto billete paga? (para calcular el vuelto)
+                ¿Cuánto paga en efectivo?
               </label>
-              <div class="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  (click)="pagoJusto()"
-                  class="h-11 rounded-xl bg-ink-100 px-4 text-sm font-bold text-ink-800 transition-colors hover:bg-ink-200"
-                >
-                  Pago justo
-                </button>
-                @for (billete of billetes; track billete) {
-                  <button
-                    type="button"
-                    (click)="elegirBillete(billete)"
-                    class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
-                  >
-                    {{ billete | moneda }}
-                  </button>
-                }
-              </div>
+              <p class="mt-0.5 text-xs text-stone-500">
+                Ingresá con cuánto paga el cliente para calcular el vuelto.
+              </p>
               <input
                 #inputRecibido
                 id="pago-recibido"
@@ -210,8 +186,9 @@ function generarClave(): string {
                 inputmode="decimal"
                 min="0"
                 step="0.01"
+                placeholder="0,00"
                 [formControl]="controlRecibido"
-                class="mt-3 h-13 w-full rounded-xl border border-stone-300 bg-white px-3 text-lg font-semibold"
+                class="mt-2 h-13 w-full rounded-xl border border-stone-300 bg-white px-3 text-lg font-semibold"
               />
               @if (vueltoPrevio() !== null) {
                 <div
@@ -247,7 +224,7 @@ function generarClave(): string {
               <div class="mt-6 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label for="pago-parte" class="block text-sm font-semibold text-stone-800">
-                    Parte en efectivo ($)
+                    Efectivo recibido
                   </label>
                   <input
                     id="pago-parte"
@@ -271,53 +248,12 @@ function generarClave(): string {
                   </p>
                 </div>
               </div>
-
-              <label
-                for="pago-recibido-mixto"
-                class="mt-5 block text-sm font-semibold text-stone-800"
-              >
-                ¿Con cuánto billete paga la parte en efectivo?
-              </label>
-              <div class="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  (click)="pagoJusto()"
-                  class="h-11 rounded-xl bg-ink-100 px-4 text-sm font-bold text-ink-800 transition-colors hover:bg-ink-200"
-                >
-                  Pago justo
-                </button>
-                @for (billete of billetes; track billete) {
-                  <button
-                    type="button"
-                    (click)="elegirBillete(billete)"
-                    class="h-11 rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50"
-                  >
-                    {{ billete | moneda }}
-                  </button>
-                }
-              </div>
-              <input
-                id="pago-recibido-mixto"
-                type="number"
-                inputmode="decimal"
-                min="0"
-                step="0.01"
-                [formControl]="controlRecibidoMixto"
-                class="mt-3 h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base"
-              />
+              <p class="mt-1.5 text-xs text-stone-500">
+                Ingresá lo que paga en efectivo; el resto se cobra por transferencia.
+              </p>
 
               @if (mensajeMixto(); as mensaje) {
                 <p class="mt-3 text-xs font-medium text-danger-600" role="alert">{{ mensaje }}</p>
-              } @else if (vueltoPrevio() !== null) {
-                <div
-                  class="mt-4 flex items-center justify-between rounded-2xl border border-brand-600/40 bg-brand-50 px-5 py-3.5"
-                  role="status"
-                >
-                  <span class="font-bold text-brand-800">Vuelto a entregar (previo):</span>
-                  <span class="text-2xl font-bold text-brand-800">{{
-                    vueltoPrevio() | moneda
-                  }}</span>
-                </div>
               }
             }
           }
@@ -369,8 +305,6 @@ export class PaymentDialog implements OnInit, AfterViewInit {
   /** El back avisó que ya no hay caja abierta: el padre bloquea el POS. */
   readonly sinCaja = output<void>();
 
-  protected readonly billetes = BILLETES;
-
   protected readonly modo = signal<ModoCobro>('efectivo');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -378,40 +312,25 @@ export class PaymentDialog implements OnInit, AfterViewInit {
 
   protected readonly controlRecibido = new FormControl<number | null>(null);
   protected readonly controlParte = new FormControl<number | null>(null);
-  protected readonly controlRecibidoMixto = new FormControl<number | null>(null);
 
   private readonly recibidoEfectivo = signal<number | null>(null);
   private readonly parteEfectivo = signal<number | null>(null);
-  private readonly recibidoMixto = signal<number | null>(null);
 
   private claveIntento: string | null = null;
   private huellaIntento: string | null = null;
 
-  private readonly montoEfectivoAplicado = computed(() => {
-    if (this.modo() === 'efectivo') return this.total();
-    if (this.modo() === 'mixto') {
-      const parte = this.parteEfectivo();
-      return parte === null ? 0 : redondear2(parte);
-    }
-    return 0;
+  protected readonly restoTransferencia = computed(() => {
+    if (this.modo() !== 'mixto') return this.total();
+    const parte = this.parteEfectivo();
+    return redondear2(this.total() - (parte === null ? 0 : redondear2(parte)));
   });
 
-  protected readonly restoTransferencia = computed(() =>
-    this.modo() === 'mixto'
-      ? redondear2(this.total() - this.montoEfectivoAplicado())
-      : this.total(),
-  );
-
-  private readonly recibidoActual = computed(() =>
-    this.modo() === 'mixto' ? this.recibidoMixto() : this.recibidoEfectivo(),
-  );
-
   protected readonly vueltoPrevio = computed<number | null>(() => {
-    if (this.modo() === 'transferencia') return null;
-    const recibido = this.recibidoActual();
-    const aplicado = this.montoEfectivoAplicado();
-    if (recibido === null || aplicado <= 0 || recibido < aplicado) return null;
-    return redondear2(recibido - aplicado);
+    if (this.modo() !== 'efectivo') return null;
+    const recibido = this.recibidoEfectivo();
+    const total = redondear2(this.total());
+    if (recibido === null || total <= 0 || recibido < total) return null;
+    return redondear2(recibido - total);
   });
 
   protected readonly faltaEfectivo = computed<number | null>(() => {
@@ -432,15 +351,12 @@ export class PaymentDialog implements OnInit, AfterViewInit {
     this.controlParte.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((valor) => this.parteEfectivo.set(valor));
-    this.controlRecibidoMixto.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((valor) => this.recibidoMixto.set(valor));
   }
 
   private readonly inputRecibido = viewChild<ElementRef<HTMLInputElement>>('inputRecibido');
 
   ngOnInit(): void {
-    // Modo efectivo preseleccionado con "pago justo" (el vuelto se ajusta al tipear).
+    // Modo efectivo preseleccionado con el total precargado (el vuelto se ajusta al tipear).
     this.controlRecibido.setValue(this.total());
   }
 
@@ -456,31 +372,11 @@ export class PaymentDialog implements OnInit, AfterViewInit {
     this.error.set(null);
   }
 
-  protected pagoJusto(): void {
-    if (this.modo() === 'mixto') {
-      const parte = this.parteEfectivo();
-      if (parte !== null && parte > 0) this.controlRecibidoMixto.setValue(redondear2(parte));
-    } else {
-      this.controlRecibido.setValue(this.total());
-    }
-  }
-
-  protected elegirBillete(billete: number): void {
-    if (this.modo() === 'mixto') {
-      this.controlRecibidoMixto.setValue(billete);
-    } else {
-      this.controlRecibido.setValue(billete);
-    }
-  }
-
   protected mensajeMixto(): string | null {
     const parte = this.parteEfectivo();
-    if (parte === null || parte <= 0) return 'Cargá la parte en efectivo (mayor a 0).';
+    if (parte === null || parte <= 0) return 'Cargá el efectivo recibido (mayor a 0).';
     if (redondear2(parte) >= this.total())
-      return 'La parte en efectivo tiene que ser menor al total; si no, usá el modo Efectivo.';
-    const recibido = this.recibidoMixto();
-    if (recibido !== null && recibido < parte)
-      return `Faltan ${formateadorMoneda.format(redondear2(parte - recibido))} para cubrir la parte en efectivo.`;
+      return 'El efectivo tiene que ser menor al total; si no, usá el modo Efectivo.';
     return null;
   }
 
@@ -502,11 +398,9 @@ export class PaymentDialog implements OnInit, AfterViewInit {
     if (parte === null) return null;
     const parteRedondeada = redondear2(parte);
     const resto = redondear2(total - parteRedondeada);
-    const recibido = this.recibidoMixto();
-    if (parteRedondeada <= 0 || resto <= 0 || recibido === null) return null;
-    if (redondear2(recibido) < parteRedondeada) return null;
+    if (parteRedondeada <= 0 || resto <= 0) return null;
     return [
-      { metodo: 'efectivo', monto: parteRedondeada, monto_recibido: redondear2(recibido) },
+      { metodo: 'efectivo', monto: parteRedondeada, monto_recibido: parteRedondeada },
       { metodo: 'transferencia', monto: resto },
     ];
   }
