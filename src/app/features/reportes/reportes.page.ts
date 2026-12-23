@@ -8,6 +8,7 @@ import { AppIcon } from '../../shared/icons/app-icon';
 import { hoyLocal, sumarDias } from '../../shared/fecha-local';
 import { FechaCortaPipe } from '../../shared/pipes/fecha.pipe';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
+import { simboloUnidad } from '../../shared/unidad-venta';
 
 type Preset = 'hoy' | 'ayer' | '7d' | '30d' | 'personalizado';
 
@@ -300,7 +301,11 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
           </p>
         } @else if (top(); as reporte) {
           <ol class="mt-5 divide-y divide-stone-100">
-            @for (producto of reporte.productos; track producto.producto_id; let ranking = $index) {
+            @for (
+              producto of reporte.productos;
+              track producto.producto_id + '-' + producto.unidad_venta;
+              let ranking = $index
+            ) {
               <li class="flex items-center gap-3 py-3">
                 <span
                   class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
@@ -317,6 +322,7 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
                   }}</span>
                   <span class="block text-xs text-stone-500">
                     Cantidad vendida: {{ formatearCantidad(producto.cantidad) }}
+                    {{ simboloUnidad(producto.unidad_venta) }}
                   </span>
                 </span>
                 <span class="font-bold text-stone-800">{{ producto.total | moneda }}</span>
@@ -354,6 +360,7 @@ export class ReportesPage implements OnInit {
   protected readonly cargandoResumen = signal(true);
   protected readonly cargandoPorDia = signal(true);
   protected readonly cargandoTop = signal(true);
+  protected readonly simboloUnidad = simboloUnidad;
 
   protected readonly errorResumen = signal<string | null>(null);
   protected readonly errorPorDia = signal<string | null>(null);

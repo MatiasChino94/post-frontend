@@ -1,11 +1,13 @@
 import { computed, signal } from '@angular/core';
-import { Producto, VentaItemDto } from '../../core/models';
+import { Producto, UnidadVenta, VentaItemDto } from '../../core/models';
+import { normalizarUnidad } from '../../shared/unidad-venta';
 
 export interface ItemCarrito {
   readonly productoId: number;
   readonly nombre: string;
   readonly precioUnitario: number;
   readonly cantidad: number;
+  readonly unidadVenta: UnidadVenta;
   readonly categoria: string | null;
   readonly imagenUrl: string | null;
 }
@@ -56,6 +58,7 @@ export class Carrito {
           nombre: producto.nombre,
           precioUnitario: redondear2(producto.precio),
           cantidad: suma,
+          unidadVenta: normalizarUnidad(producto.unidad_venta),
           categoria: producto.categoria,
           imagenUrl: producto.imagen_url,
         },

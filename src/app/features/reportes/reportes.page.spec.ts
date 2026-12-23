@@ -37,8 +37,20 @@ const topResp = {
   desde: '2026-12-19',
   hasta: '2026-12-19',
   productos: [
-    { producto_id: 1, nombre_producto: 'Yerba Mate Suave 1 kg', cantidad: 2.5, total: 3850 },
-    { producto_id: 2, nombre_producto: 'Pan Lactal Blanco', cantidad: 4, total: 10400 },
+    {
+      producto_id: 1,
+      nombre_producto: 'Yerba Mate Suave 1 kg',
+      unidad_venta: 'kg',
+      cantidad: 2.5,
+      total: 3850,
+    },
+    {
+      producto_id: 2,
+      nombre_producto: 'Pan Lactal Blanco',
+      unidad_venta: 'unidad',
+      cantidad: 4,
+      total: 10400,
+    },
   ],
 };
 
@@ -117,7 +129,43 @@ describe('ReportesPage', () => {
     // Las fechas solo-día llegan como "2026-12-18" y se muestran sin corrimiento.
     expect(texto).toContain('18/12/2026');
     expect(texto).toContain('Yerba Mate Suave 1 kg');
-    expect(texto).toContain('2,5');
+    expect(texto).toContain('2,5 kg');
+    expect(texto).toContain('4 u.');
+  });
+
+  it('el top muestra por separado el mismo producto vendido por unidad y por kg', () => {
+    const fixture = TestBed.createComponent(ReportesPage);
+    fixture.detectChanges();
+    responderTodo({
+      top: {
+        desde: '2026-12-19',
+        hasta: '2026-12-19',
+        productos: [
+          {
+            producto_id: 1,
+            nombre_producto: 'Jamón Cocido',
+            unidad_venta: 'kg',
+            cantidad: 0.75,
+            total: 9375,
+          },
+          {
+            producto_id: 1,
+            nombre_producto: 'Jamón Cocido',
+            unidad_venta: 'unidad',
+            cantidad: 3,
+            total: 8850,
+          },
+        ],
+      },
+    });
+    fixture.detectChanges();
+
+    const items: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('section[aria-label="Productos más vendidos"] li'),
+    );
+    expect(items.length).toBe(2);
+    expect(items[0]?.textContent).toContain('0,75 kg');
+    expect(items[1]?.textContent).toContain('3 u.');
   });
 
   it('el preset Últimos 7 días recalcula el rango hasta hoy', () => {

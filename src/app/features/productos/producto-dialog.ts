@@ -10,7 +10,7 @@ import { Observable, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { ToastService } from '../../core/toast.service';
 import { urlImagen } from '../../core/api.config';
-import { Producto } from '../../core/models';
+import { Producto, UnidadVenta } from '../../core/models';
 import { ProductosService } from '../../services/productos.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
@@ -154,9 +154,48 @@ import { FotoPicker } from './foto-picker';
             </div>
           </div>
 
-          <label for="edit-precio" class="mt-4 block text-sm font-semibold text-stone-800"
-            >Precio ($)</label
-          >
+          <fieldset class="mt-4">
+            <legend class="text-sm font-semibold text-stone-800">¿Cómo se vende?</legend>
+            <div class="mt-1.5 grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  formControlName="unidad_venta"
+                  value="unidad"
+                  class="peer sr-only"
+                />
+                <span
+                  class="flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 transition-colors peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
+                >
+                  Por unidad
+                </span>
+              </label>
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  formControlName="unidad_venta"
+                  value="kg"
+                  class="peer sr-only"
+                />
+                <span
+                  class="flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 transition-colors peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
+                >
+                  Por kilogramo (kg)
+                </span>
+              </label>
+            </div>
+            <p class="mt-1.5 text-xs text-stone-500">
+              Cambiar la forma de venta no modifica las ventas ya registradas.
+            </p>
+          </fieldset>
+
+          <label for="edit-precio" class="mt-4 block text-sm font-semibold text-stone-800">
+            @if (form.controls.unidad_venta.value === 'kg') {
+              Precio por kg ($)
+            } @else {
+              Precio ($)
+            }
+          </label>
           <input
             id="edit-precio"
             type="number"
@@ -277,6 +316,7 @@ export class ProductoDialog implements OnInit {
   protected readonly form = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
     categoria: ['', [Validators.maxLength(60)]],
+    unidad_venta: this.fb.control<UnidadVenta>('unidad'),
     codigo_barras: ['', [Validators.maxLength(60)]],
     precio: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(0)],
@@ -288,6 +328,7 @@ export class ProductoDialog implements OnInit {
     this.form.patchValue({
       nombre: producto.nombre,
       categoria: producto.categoria ?? '',
+      unidad_venta: producto.unidad_venta === 'kg' ? 'kg' : 'unidad',
       codigo_barras: producto.codigo_barras ?? '',
       precio: producto.precio,
     });
@@ -310,6 +351,7 @@ export class ProductoDialog implements OnInit {
       .actualizar(id, {
         nombre: valor.nombre.trim(),
         precio: valor.precio ?? 0,
+        unidad_venta: valor.unidad_venta,
         codigo_barras: valor.codigo_barras.trim() || null,
         categoria: valor.categoria.trim() || null,
       })

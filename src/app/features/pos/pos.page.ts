@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
 import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
+import { esPorPeso, simboloUnidad } from '../../shared/unidad-venta';
 import { Carrito } from './carrito';
 import { PaymentDialog } from './payment-dialog';
 
@@ -256,6 +257,9 @@ const LIMITE_GRILLA = 50;
                           class="absolute top-2 right-2 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white"
                         >
                           En ticket: {{ carrito.cantidadDe(producto.id) }}
+                          @if (esPorPeso(producto.unidad_venta)) {
+                            kg
+                          }
                         </span>
                       }
                     </div>
@@ -267,6 +271,13 @@ const LIMITE_GRILLA = 50;
                           {{ producto.categoria }}
                         </span>
                       }
+                      @if (esPorPeso(producto.unidad_venta)) {
+                        <span
+                          class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-800"
+                        >
+                          Por kg
+                        </span>
+                      }
                     </div>
                     <h2
                       class="mt-1.5 line-clamp-2 min-h-10 text-base leading-snug font-bold text-stone-800"
@@ -274,7 +285,12 @@ const LIMITE_GRILLA = 50;
                       {{ producto.nombre }}
                     </h2>
                     <div class="mt-auto flex items-end justify-between gap-2 pt-3">
-                      <p class="text-lg font-bold text-stone-800">{{ producto.precio | moneda }}</p>
+                      <p class="text-lg font-bold text-stone-800">
+                        {{ producto.precio | moneda }}
+                        @if (esPorPeso(producto.unidad_venta)) {
+                          <span class="text-sm font-semibold text-stone-500"> / kg</span>
+                        }
+                      </p>
                       <button
                         type="button"
                         (click)="agregar(producto)"
@@ -345,7 +361,12 @@ const LIMITE_GRILLA = 50;
                       <div class="min-w-0">
                         <p class="truncate font-bold text-stone-800">{{ item.nombre }}</p>
                         <p class="text-sm text-stone-500">
-                          {{ item.precioUnitario | moneda }} cada uno
+                          {{ item.precioUnitario | moneda }}
+                          @if (esPorPeso(item.unidadVenta)) {
+                            por kg
+                          } @else {
+                            cada uno
+                          }
                         </p>
                       </div>
                       <p class="shrink-0 text-lg font-bold text-stone-800">
@@ -357,7 +378,12 @@ const LIMITE_GRILLA = 50;
                         <button
                           type="button"
                           (click)="carrito.fijarCantidad(item.productoId, item.cantidad - 1)"
-                          [attr.aria-label]="'Quitar uno de ' + item.nombre"
+                          [attr.aria-label]="
+                            'Quitar 1 ' +
+                            (esPorPeso(item.unidadVenta) ? 'kg' : 'unidad') +
+                            ' de ' +
+                            item.nombre
+                          "
                           class="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                         >
                           <app-icon name="minus" class="h-4 w-4" />
@@ -369,13 +395,26 @@ const LIMITE_GRILLA = 50;
                           min="0.001"
                           [value]="item.cantidad"
                           (change)="alCambiarCantidad(item.productoId, $event)"
-                          [attr.aria-label]="'Cantidad de ' + item.nombre"
+                          [attr.aria-label]="
+                            'Cantidad de ' +
+                            item.nombre +
+                            ' en ' +
+                            (esPorPeso(item.unidadVenta) ? 'kg' : 'unidades')
+                          "
                           class="h-11 w-24 rounded-xl border border-stone-300 bg-white px-2 text-center text-base font-semibold"
                         />
+                        <span class="w-6 text-sm font-semibold text-stone-500" aria-hidden="true">
+                          {{ simboloUnidad(item.unidadVenta) }}
+                        </span>
                         <button
                           type="button"
                           (click)="carrito.fijarCantidad(item.productoId, item.cantidad + 1)"
-                          [attr.aria-label]="'Agregar uno de ' + item.nombre"
+                          [attr.aria-label]="
+                            'Agregar 1 ' +
+                            (esPorPeso(item.unidadVenta) ? 'kg' : 'unidad') +
+                            ' de ' +
+                            item.nombre
+                          "
                           class="flex h-11 w-11 items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                         >
                           <app-icon name="plus" class="h-4 w-4" />
@@ -478,6 +517,8 @@ export class PosPage implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly carrito = new Carrito();
+  protected readonly esPorPeso = esPorPeso;
+  protected readonly simboloUnidad = simboloUnidad;
 
   protected readonly cargandoCaja = signal(true);
   protected readonly cajaAbierta = signal(false);

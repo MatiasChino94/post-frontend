@@ -9,6 +9,7 @@ const yerba = {
   id: 1,
   nombre: 'Yerba Mate Suave 1 kg',
   precio: 2000,
+  unidad_venta: 'unidad',
   codigo_barras: null,
   categoria: 'Almacén',
   imagen_url: '/uploads/productos/yerba.jpg',
@@ -23,6 +24,16 @@ const pan = {
   nombre: 'Pan Lactal Blanco',
   precio: 2600,
   categoria: 'Panadería',
+  imagen_url: null,
+};
+
+const jamon = {
+  ...yerba,
+  id: 3,
+  nombre: 'Jamón Cocido a granel',
+  precio: 12500,
+  unidad_venta: 'kg',
+  categoria: 'Fiambres',
   imagen_url: null,
 };
 
@@ -94,8 +105,8 @@ describe('PosPage', () => {
     const fixture = TestBed.createComponent(PosPage);
     fixture.detectChanges();
     reqCaja().flush(abierta ? { caja: cajaAbierta, resumen: null } : { caja: null, resumen: null });
-    reqCategorias().flush({ productos: [yerba, pan], total: 2, pagina: 1, limite: 100 });
-    reqGrilla().flush({ productos: [yerba, pan], total: 2, pagina: 1, limite: 50 });
+    reqCategorias().flush({ productos: [yerba, pan, jamon], total: 3, pagina: 1, limite: 100 });
+    reqGrilla().flush({ productos: [yerba, pan, jamon], total: 3, pagina: 1, limite: 50 });
     fixture.detectChanges();
     return fixture;
   }
@@ -118,6 +129,43 @@ describe('PosPage', () => {
     const texto = fixture.nativeElement.textContent as string;
     expect(texto).toContain('Yerba Mate Suave 1 kg');
     expect(texto).toContain('2.000,00');
+  });
+
+  it('los productos por kg muestran su chip, precio / kg y permiten cargar fracciones', () => {
+    const fixture = crearPagina(true);
+    const tarjetas: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('article'));
+    const tarjetaJamon = tarjetas.find((a) => a.textContent?.includes('Jamón Cocido a granel'));
+    expect(tarjetaJamon).toBeDefined();
+    expect(tarjetaJamon?.textContent).toContain('Por kg');
+    expect(tarjetaJamon?.textContent).toContain('/ kg');
+
+    botonConTexto(fixture, 'Sumar').click();
+    fixture.detectChanges();
+
+    // El primer "Sumar" es la yerba (por unidad): no debe llevar el sufijo kg.
+    const ticket = fixture.nativeElement.querySelector(
+      'aside[aria-label="Ticket de venta"]',
+    ) as HTMLElement;
+    expect(ticket.textContent).toContain('cada uno');
+
+    // Se agrega el jamón por kg y se ajusta a 0,25 kg.
+    const botonJamon = Array.from(tarjetaJamon?.querySelectorAll('button') ?? []).find((b) =>
+      b.textContent?.includes('Sumar'),
+    ) as HTMLButtonElement;
+    botonJamon.click();
+    fixture.detectChanges();
+    expect(ticket.textContent).toContain('por kg');
+
+    const lineas = Array.from(ticket.querySelectorAll('li'));
+    const lineaJamon = lineas.find((li) => li.textContent?.includes('Jamón Cocido a granel'));
+    const inputCantidad = lineaJamon?.querySelector('input[type="number"]') as HTMLInputElement;
+    inputCantidad.value = '0.25';
+    inputCantidad.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    // 2.000 (yerba) + 12.500 × 0,25 = 5.125
+    expect(ticket.textContent).toContain('5.125,00');
+    expect(lineaJamon?.textContent).toContain('kg');
   });
 
   it('permite cantidades decimales editando la línea del ticket', () => {
@@ -203,6 +251,7 @@ describe('PosPage', () => {
           producto_id: 1,
           nombre_producto: 'Yerba Mate Suave 1 kg',
           cantidad: 1,
+          unidad_venta: 'unidad',
           precio_unitario: 2000,
           subtotal: 2000,
         },
@@ -258,6 +307,7 @@ describe('PosPage', () => {
           producto_id: 1,
           nombre_producto: 'Yerba Mate Suave 1 kg',
           cantidad: 1,
+          unidad_venta: 'unidad',
           precio_unitario: 2000,
           subtotal: 2000,
         },

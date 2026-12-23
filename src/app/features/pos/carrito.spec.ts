@@ -1,11 +1,12 @@
-import { Producto } from '../../core/models';
+import { Producto, UnidadVenta } from '../../core/models';
 import { Carrito, redondear2, subtotalLinea } from './carrito';
 
-function producto(precio: number, id = 1): Producto {
+function producto(precio: number, id = 1, unidadVenta: UnidadVenta = 'unidad'): Producto {
   return {
     id,
     nombre: 'Yerba Mate Suave 1 kg',
     precio,
+    unidad_venta: unidadVenta,
     codigo_barras: null,
     categoria: 'Almacén',
     imagen_url: null,
@@ -64,6 +65,19 @@ describe('Carrito', () => {
     carrito.limpiar();
     expect(carrito.items()).toEqual([]);
     expect(carrito.total()).toBe(0);
+  });
+
+  it('conserva la unidad de venta del producto en la línea del ticket', () => {
+    const carrito = new Carrito();
+    carrito.agregar(producto(12500, 1, 'kg'), 0.25);
+    carrito.agregar(producto(2950, 2, 'unidad'), 2);
+
+    const [kg, unidad] = carrito.items();
+    expect(kg?.unidadVenta).toBe('kg');
+    expect(kg?.cantidad).toBe(0.25);
+    expect(unidad?.unidadVenta).toBe('unidad');
+    // Vista previa: 12.500 × 0,25 + 2.950 × 2
+    expect(carrito.total()).toBe(9025);
   });
 
   it('toDtoItems produce el formato que espera el back', () => {
