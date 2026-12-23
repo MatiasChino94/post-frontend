@@ -225,8 +225,12 @@ describe('VentasPage', () => {
     expect(texto).toContain('1 u.');
     expect(texto).toContain('2 kg');
     expect(texto).toContain('/ kg');
+    expect(texto).toContain('Recibido del cliente');
     expect(texto).toContain('10.000,00');
+    expect(texto).toContain('Vuelto entregado');
     expect(texto).toContain('3.100,00');
+    expect(texto).toContain('Entró en efectivo');
+    expect(texto).toContain('6.900,00');
 
     botonConTexto(fixture, 'Anular venta').click();
     fixture.detectChanges();
