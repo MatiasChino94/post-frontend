@@ -1,31 +1,36 @@
 import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  FormControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
-import { ToastService } from '../../core/toast.service';
 import { urlImagen } from '../../core/api.config';
-import { Producto, UnidadVenta } from '../../core/models';
+import { Producto } from '../../core/models';
+import { ToastService } from '../../core/toast.service';
 import { ProductosService } from '../../services/productos.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
 import { ModalShell } from '../../shared/modal-shell';
 import { FotoPicker } from './foto-picker';
+import {
+  ProductoCamposForm,
+  crearProductoForm,
+  dtoDesdeProductoForm,
+} from './producto-campos-form';
 
 /**
  * Popup "Modificar producto": datos + foto (cambiar/quitar) y,
  * como acción secundaria, baja/reactivación.
- * Emite `guardado` tras cada cambio exitoso (el padre refresca la lista)
- * y `cerrado` cuando hay que desmontarlo.
  */
 @Component({
   selector: 'app-producto-dialog',
-  imports: [ReactiveFormsModule, AppIcon, ConfirmDialog, FotoPicker, ModalShell],
+  imports: [
+    ReactiveFormsModule,
+    AppIcon,
+    ConfirmDialog,
+    FotoPicker,
+    ModalShell,
+    ProductoCamposForm,
+  ],
   template: `
     <app-modal-shell
       ariaLabel="Modificar producto"
@@ -34,241 +39,129 @@ import { FotoPicker } from './foto-picker';
       (closed)="cancelar()"
     >
       <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-bold text-stone-800">Modificar producto</h2>
-            <p class="mt-0.5 text-sm text-stone-500">
-              Corregí el nombre, el precio o cualquier dato.
-            </p>
-          </div>
+        <div>
+          <h2 class="text-xl font-bold text-stone-800">Modificar producto</h2>
+          <p class="mt-0.5 text-sm text-stone-500">
+            Corregí el nombre, el precio o cualquier dato.
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="cancelar()"
+          aria-label="Cerrar"
+          class="flex h-10 w-10 items-center justify-center rounded-xl border border-stone-300 text-stone-600 hover:bg-stone-50"
+        >
+          <app-icon name="x" class="h-5 w-5" />
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="mt-5">
+        <div class="mb-5 rounded-xl border border-stone-200 bg-stone-50 p-4">
+          <p class="mb-3 text-sm font-semibold text-stone-800">Foto del producto</p>
+          <app-foto-picker
+            [imagenActual]="quitarFoto() ? null : imagenActual()"
+            botonTexto="Cambiar foto"
+            label="Cambiar foto del producto"
+            (archivoCambiado)="alCambiarFoto($event)"
+          />
+          @if (producto().imagen_url && !fotoPendiente()) {
+            <div class="mt-3">
+              @if (quitarFoto()) {
+                <p class="text-xs font-medium text-danger-700">
+                  La foto se va a quitar cuando guardes los cambios.
+                </p>
+                <button
+                  type="button"
+                  (click)="quitarFoto.set(false)"
+                  class="mt-1 text-xs font-semibold text-brand-700 hover:underline"
+                >
+                  Mejor dejar la foto como está
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="quitarFoto.set(true)"
+                  class="text-xs font-semibold text-danger-700 hover:underline"
+                >
+                  Quitar foto actual
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <app-producto-campos-form
+          [form]="form"
+          idPrefix="edit"
+          [categoriasSugeridas]="categoriasSugeridas()"
+        />
+
+        @if (errorFormulario()) {
+          <p
+            class="mt-4 rounded-xl border border-danger-600/30 bg-danger-50 px-4 py-3 text-sm font-medium text-danger-700"
+            role="alert"
+          >
+            {{ errorFormulario() }}
+          </p>
+        }
+
+        <div class="mt-6 flex items-center justify-between gap-3 border-t border-stone-200 pt-5">
           <button
             type="button"
             (click)="cancelar()"
-            aria-label="Cerrar"
-            class="flex h-10 w-10 items-center justify-center rounded-xl border border-stone-300 text-stone-600 hover:bg-stone-50"
+            [disabled]="enviando()"
+            class="h-12 rounded-xl border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
           >
-            <app-icon name="x" class="h-5 w-5" />
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            [disabled]="enviando() || form.invalid"
+            class="flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 text-base font-bold text-white
+                   transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <app-icon name="check" class="h-5 w-5" />
+            {{ enviando() ? 'Guardando…' : 'Guardar cambios' }}
           </button>
         </div>
+      </form>
 
-        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="mt-5">
-          <div class="rounded-xl border border-stone-200 bg-stone-50 p-4">
-            <p class="mb-3 text-sm font-semibold text-stone-800">Foto del producto</p>
-            <app-foto-picker
-              [imagenActual]="quitarFoto() ? null : imagenActual()"
-              botonTexto="Cambiar foto"
-              label="Cambiar foto del producto"
-              (archivoCambiado)="alCambiarFoto($event)"
-            />
-            @if (producto().imagen_url && !fotoPendiente()) {
-              <div class="mt-3">
-                @if (quitarFoto()) {
-                  <p class="text-xs font-medium text-danger-700">
-                    La foto se va a quitar cuando guardes los cambios.
-                  </p>
-                  <button
-                    type="button"
-                    (click)="quitarFoto.set(false)"
-                    class="mt-1 text-xs font-semibold text-brand-700 hover:underline"
-                  >
-                    Mejor dejar la foto como está
-                  </button>
-                } @else {
-                  <button
-                    type="button"
-                    (click)="quitarFoto.set(true)"
-                    class="text-xs font-semibold text-danger-700 hover:underline"
-                  >
-                    Quitar foto actual
-                  </button>
-                }
-              </div>
-            }
-          </div>
-
-          <label for="edit-nombre" class="mt-5 block text-sm font-semibold text-stone-800">
-            Nombre del producto
-          </label>
-          <input
-            id="edit-nombre"
-            type="text"
-            formControlName="nombre"
-            maxlength="120"
-            class="mt-1.5 h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base"
-          />
-          @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
-            <p class="mt-1 text-xs font-medium text-danger-600">{{ mensajeNombre() }}</p>
-          }
-
-          <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label for="edit-categoria" class="block text-sm font-semibold text-stone-800"
-                >Sección</label
-              >
-              <input
-                id="edit-categoria"
-                type="text"
-                formControlName="categoria"
-                maxlength="60"
-                list="categorias-sugeridas-editar"
-                placeholder="Ej. Almacén"
-                class="mt-1.5 h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base"
-              />
-              <datalist id="categorias-sugeridas-editar">
-                @for (opcion of categoriasSugeridas(); track opcion) {
-                  <option [value]="opcion"></option>
-                }
-              </datalist>
-              @if (
-                form.controls.categoria.touched && form.controls.categoria.hasError('maxlength')
-              ) {
-                <p class="mt-1 text-xs font-medium text-danger-600">
-                  La sección tiene como máximo 60 caracteres.
-                </p>
-              }
-            </div>
-            <div>
-              <label for="edit-codigo" class="block text-sm font-semibold text-stone-800">
-                Código de barras (opcional)
-              </label>
-              <input
-                id="edit-codigo"
-                type="text"
-                formControlName="codigo_barras"
-                maxlength="60"
-                class="mt-1.5 h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base"
-              />
-              @if (
-                form.controls.codigo_barras.touched &&
-                form.controls.codigo_barras.hasError('maxlength')
-              ) {
-                <p class="mt-1 text-xs font-medium text-danger-600">
-                  El código tiene como máximo 60 caracteres.
-                </p>
-              }
-            </div>
-          </div>
-
-          <fieldset class="mt-4">
-            <legend class="text-sm font-semibold text-stone-800">¿Cómo se vende?</legend>
-            <div class="mt-1.5 grid grid-cols-2 gap-3">
-              <label class="cursor-pointer">
-                <input
-                  type="radio"
-                  formControlName="unidad_venta"
-                  value="unidad"
-                  class="peer sr-only"
-                />
-                <span
-                  class="flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 transition-colors peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
-                >
-                  Por unidad
-                </span>
-              </label>
-              <label class="cursor-pointer">
-                <input
-                  type="radio"
-                  formControlName="unidad_venta"
-                  value="kg"
-                  class="peer sr-only"
-                />
-                <span
-                  class="flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 transition-colors peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
-                >
-                  Por kilogramo (kg)
-                </span>
-              </label>
-            </div>
-            <p class="mt-1.5 text-xs text-stone-500">
-              Cambiar la forma de venta no modifica las ventas ya registradas.
-            </p>
-          </fieldset>
-
-          <label for="edit-precio" class="mt-4 block text-sm font-semibold text-stone-800">
-            @if (form.controls.unidad_venta.value === 'kg') {
-              Precio por kg ($)
-            } @else {
-              Precio ($)
-            }
-          </label>
-          <input
-            id="edit-precio"
-            type="number"
-            inputmode="decimal"
-            min="0"
-            step="0.01"
-            formControlName="precio"
-            class="mt-1.5 h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base"
-          />
-          @if (form.controls.precio.touched && form.controls.precio.invalid) {
-            <p class="mt-1 text-xs font-medium text-danger-600">{{ mensajePrecio() }}</p>
-          }
-
-          @if (errorFormulario()) {
-            <p
-              class="mt-4 rounded-xl border border-danger-600/30 bg-danger-50 px-4 py-3 text-sm font-medium text-danger-700"
-              role="alert"
-            >
-              {{ errorFormulario() }}
-            </p>
-          }
-
-          <div class="mt-6 flex items-center justify-between gap-3 border-t border-stone-200 pt-5">
-            <button
-              type="button"
-              (click)="cancelar()"
-              [disabled]="enviando()"
-              class="h-12 rounded-xl border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              [disabled]="enviando() || form.invalid"
-              class="flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 text-base font-bold text-white
-                     transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <app-icon name="check" class="h-5 w-5" />
-              {{ enviando() ? 'Guardando…' : 'Guardar cambios' }}
-            </button>
-          </div>
-        </form>
-
-        <div class="mt-6 rounded-xl border border-stone-200 p-4">
-          <p class="text-sm font-semibold text-stone-800">
-            {{ producto().activo ? '¿Ya no se vende?' : '¿Vuelve a estar en venta?' }}
-          </p>
-          <p class="mt-1 text-sm text-stone-500">
-            @if (producto().activo) {
-              Al darlo de baja deja de aparecer en el POS y en la lista (salvo que actives "Incluir
-              inactivos").
-            } @else {
-              Este producto está dado de baja y no aparece en el POS.
-            }
-          </p>
+      <div class="mt-6 rounded-xl border border-stone-200 p-4">
+        <p class="text-sm font-semibold text-stone-800">
+          {{ producto().activo ? '¿Ya no se vende?' : '¿Vuelve a estar en venta?' }}
+        </p>
+        <p class="mt-1 text-sm text-stone-500">
           @if (producto().activo) {
-            <button
-              type="button"
-              (click)="confirmarBaja.set(true)"
-              [disabled]="enviando()"
-              class="mt-3 flex h-11 items-center gap-2 rounded-xl border border-danger-600/40 bg-white px-4
-                     text-sm font-semibold text-danger-700 transition-colors hover:bg-danger-50 disabled:opacity-50"
-            >
-              <app-icon name="trash" class="h-5 w-5" />
-              Dar de baja
-            </button>
+            Al darlo de baja deja de aparecer en el POS y en la lista (salvo que actives "Incluir
+            inactivos").
           } @else {
-            <button
-              type="button"
-              (click)="reactivar()"
-              [disabled]="enviando()"
-              class="mt-3 flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white
-                     transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              <app-icon name="check" class="h-5 w-5" />
-              Reactivar producto
-            </button>
+            Este producto está dado de baja y no aparece en el POS.
           }
-        </div>
+        </p>
+        @if (producto().activo) {
+          <button
+            type="button"
+            (click)="confirmarBaja.set(true)"
+            [disabled]="enviando()"
+            class="mt-3 flex h-11 items-center gap-2 rounded-xl border border-danger-600/40 bg-white px-4
+                   text-sm font-semibold text-danger-700 transition-colors hover:bg-danger-50 disabled:opacity-50"
+          >
+            <app-icon name="trash" class="h-5 w-5" />
+            Dar de baja
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="reactivar()"
+            [disabled]="enviando()"
+            class="mt-3 flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white
+                   transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <app-icon name="check" class="h-5 w-5" />
+            Reactivar producto
+          </button>
+        }
+      </div>
     </app-modal-shell>
 
     @if (confirmarBaja()) {
@@ -306,15 +199,7 @@ export class ProductoDialog implements OnInit {
   protected readonly fotoPendiente = signal<File | null>(null);
   protected readonly quitarFoto = signal(false);
 
-  protected readonly form = this.fb.group({
-    nombre: ['', [Validators.required, Validators.maxLength(120)]],
-    categoria: ['', [Validators.maxLength(60)]],
-    unidad_venta: this.fb.control<UnidadVenta>('unidad'),
-    codigo_barras: ['', [Validators.maxLength(60)]],
-    precio: new FormControl<number | null>(null, {
-      validators: [Validators.required, Validators.min(0)],
-    }),
-  });
+  protected readonly form = crearProductoForm(this.fb);
 
   ngOnInit(): void {
     const producto = this.producto();
@@ -338,16 +223,9 @@ export class ProductoDialog implements OnInit {
     }
     this.enviando.set(true);
     this.errorFormulario.set(null);
-    const valor = this.form.getRawValue();
     const id = this.producto().id;
     this.productosService
-      .actualizar(id, {
-        nombre: valor.nombre.trim(),
-        precio: valor.precio ?? 0,
-        unidad_venta: valor.unidad_venta,
-        codigo_barras: valor.codigo_barras.trim() || null,
-        categoria: valor.categoria.trim() || null,
-      })
+      .actualizar(id, dtoDesdeProductoForm(this.form))
       .pipe(
         finalize(() => this.enviando.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -384,7 +262,6 @@ export class ProductoDialog implements OnInit {
           this.cerrado.emit();
         },
         error: (err: unknown) => {
-          // Los datos ya se guardaron: refrescar la lista pero dejar el popup abierto para reintentar la foto.
           this.errorFormulario.set(
             `Los datos se guardaron, pero la foto no se pudo actualizar: ${mensajeErrorHttp(err)}`,
           );
@@ -439,19 +316,5 @@ export class ProductoDialog implements OnInit {
 
   protected cancelar(): void {
     if (!this.enviando()) this.cerrado.emit();
-  }
-
-  protected mensajeNombre(): string {
-    const control = this.form.controls.nombre;
-    if (control.hasError('required')) return 'El nombre es obligatorio.';
-    if (control.hasError('maxlength')) return 'El nombre tiene como máximo 120 caracteres.';
-    return '';
-  }
-
-  protected mensajePrecio(): string {
-    const control = this.form.controls.precio;
-    if (control.hasError('required')) return 'El precio es obligatorio.';
-    if (control.hasError('min')) return 'El precio no puede ser negativo.';
-    return '';
   }
 }

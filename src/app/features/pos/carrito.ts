@@ -39,6 +39,10 @@ export class Carrito {
 
   readonly hayItems = computed(() => this.itemsSig().length > 0);
 
+  readonly cantidadesPorProducto = computed<ReadonlyMap<number, number>>(
+    () => new Map(this.itemsSig().map((item) => [item.productoId, item.cantidad])),
+  );
+
   agregar(producto: Producto, cantidad = 1): void {
     const suma = redondearKg(cantidad);
     if (!Number.isFinite(suma) || suma <= 0) return;
