@@ -13,15 +13,16 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { startWith } from 'rxjs';
 import { Producto } from '../../core/models';
 import { AppIcon } from '../../shared/icons/app-icon';
-import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
+import { ModalShell } from '../../shared/modal-shell';
+import { MonedaPipe, redondear2 } from '../../shared/pipes/moneda.pipe';
 import {
   formatearGramos,
   formatearKg,
   gramosDesdeKg,
   kgDesdeGramos,
+  redondear3,
   redondearKg,
 } from '../../shared/unidad-venta';
-import { redondear2, redondear3 } from './carrito';
 
 type UnidadPeso = 'g' | 'kg';
 type Modo = 'peso' | 'monto';
@@ -75,24 +76,10 @@ function kgExactoParaMonto(tope: number, precioKg: number): number | null {
  */
 @Component({
   selector: 'app-cantidad-peso-dialog',
-  imports: [ReactiveFormsModule, AppIcon, MonedaPipe],
-  host: {
-    '(document:keydown.escape)': 'cancelar()',
-  },
+  imports: [ReactiveFormsModule, AppIcon, ModalShell, MonedaPipe],
   template: `
-    <div
-      class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
-      role="presentation"
-      (click)="cancelar()"
-    >
-      <section
-        class="w-full max-w-md rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="peso-titulo"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="flex items-start justify-between gap-3">
+    <app-modal-shell ariaLabelledby="peso-titulo" size="md" (closed)="cancelar()">
+      <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h2 id="peso-titulo" class="text-xl font-bold text-stone-800">¿Cuánto lleva?</h2>
             <p class="mt-0.5 truncate text-sm font-semibold text-stone-700">
@@ -271,8 +258,7 @@ function kgExactoParaMonto(tope: number, precioKg: number): number | null {
             Agregar al ticket
           </button>
         </div>
-      </section>
-    </div>
+    </app-modal-shell>
   `,
 })
 export class CantidadPesoDialog implements AfterViewInit {

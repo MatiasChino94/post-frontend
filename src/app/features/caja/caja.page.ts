@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   NonNullableFormBuilder,
@@ -20,15 +20,9 @@ import {
 import { CajaService } from '../../services/caja.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
+import { Paginador } from '../../shared/paginador';
 import { FechaCortaPipe, FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
-import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
-
-const formateadorMoneda = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+import { MonedaPipe, formatearMoneda, redondear2 } from '../../shared/pipes/moneda.pipe';
 
 const LIMITE_HISTORIAL = 20;
 
@@ -39,7 +33,15 @@ const LIMITE_HISTORIAL = 20;
  */
 @Component({
   selector: 'app-caja-page',
-  imports: [ReactiveFormsModule, AppIcon, ConfirmDialog, MonedaPipe, FechaCortaPipe, FechaHoraPipe],
+  imports: [
+    ReactiveFormsModule,
+    AppIcon,
+    ConfirmDialog,
+    Paginador,
+    MonedaPipe,
+    FechaCortaPipe,
+    FechaHoraPipe,
+  ],
   template: `
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div class="flex flex-wrap items-end justify-between gap-3">
@@ -546,27 +548,14 @@ const LIMITE_HISTORIAL = 20;
               Cada cierre con su arqueo: esperado, contado y diferencia.
             </p>
           </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="cargarHistorial(paginaHistorial() - 1)"
-              [disabled]="paginaHistorial() <= 1 || cargandoHistorial()"
-              class="h-10 rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-            >
-              Anterior
-            </button>
-            <span class="text-sm font-medium text-stone-600">
-              Página {{ paginaHistorial() }} de {{ totalPaginasHistorial() }}
-            </span>
-            <button
-              type="button"
-              (click)="cargarHistorial(paginaHistorial() + 1)"
-              [disabled]="paginaHistorial() >= totalPaginasHistorial() || cargandoHistorial()"
-              class="h-10 rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-            >
-              Siguiente
-            </button>
-          </div>
+          <app-paginador
+            [pagina]="paginaHistorial()"
+            [totalPaginas]="totalPaginasHistorial()"
+            [deshabilitado]="cargandoHistorial()"
+            [compacto]="true"
+            ariaLabel="Paginación de historial de cajas"
+            (paginaCambiada)="cargarHistorial($event)"
+          />
         </div>
 
         @if (cargandoHistorial()) {
@@ -683,18 +672,9 @@ export class CajaPage implements OnInit {
     Math.max(1, Math.ceil(this.totalHistorial() / LIMITE_HISTORIAL)),
   );
 
-  private readonly montoContado = signal<number | null>(null);
   private actualSub?: Subscription;
   private movimientosSub?: Subscription;
   private historialSub?: Subscription;
-
-  /** Vista previa local (real − esperado). El número oficial lo devuelve el back. */
-  protected readonly diferenciaPrevia = computed<number | null>(() => {
-    const contado = this.montoContado();
-    const esperado = this.resumen()?.efectivo_esperado;
-    if (contado === null || esperado === undefined) return null;
-    return Math.round((contado - esperado) * 100) / 100;
-  });
 
   protected readonly hayOtrosMedios = computed(() => (this.resumen()?.por_metodo.tarjeta ?? 0) > 0);
 
@@ -719,11 +699,17 @@ export class CajaPage implements OnInit {
     observaciones: ['', [Validators.maxLength(500)]],
   });
 
-  constructor() {
-    this.formCerrar.controls.monto_cierre_real.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((valor) => this.montoContado.set(valor));
-  }
+  private readonly montoContado = toSignal(this.formCerrar.controls.monto_cierre_real.valueChanges, {
+    initialValue: this.formCerrar.controls.monto_cierre_real.value,
+  });
+
+  /** Vista previa local (real − esperado). El número oficial lo devuelve el back. */
+  protected readonly diferenciaPrevia = computed<number | null>(() => {
+    const contado = this.montoContado();
+    const esperado = this.resumen()?.efectivo_esperado;
+    if (contado === null || esperado === undefined) return null;
+    return redondear2(contado - esperado);
+  });
 
   ngOnInit(): void {
     this.cargarActual();
@@ -849,7 +835,6 @@ export class CajaPage implements OnInit {
           this.cierreResultado.set(respuesta);
           this.mostrarCierre.set(false);
           this.formCerrar.reset();
-          this.montoContado.set(null);
           this.toasts.exito('Caja cerrada correctamente.');
           this.cargarActual();
           this.cargarHistorial(1);
@@ -900,14 +885,14 @@ export class CajaPage implements OnInit {
     const esperado = this.resumen()?.efectivo_esperado;
     const diferencia = this.diferenciaPrevia();
     const partes: string[] = ['Vas a cerrar la caja del turno.'];
-    if (contado !== null) partes.push(`Contado: ${formateadorMoneda.format(contado)}.`);
+    if (contado !== null) partes.push(`Contado: ${formatearMoneda(contado)}.`);
     if (esperado !== undefined)
-      partes.push(`Esperado según el servidor: ${formateadorMoneda.format(esperado)}.`);
+      partes.push(`Esperado según el servidor: ${formatearMoneda(esperado)}.`);
     if (diferencia !== null) {
       partes.push(
         diferencia === 0
           ? 'La diferencia previa es cero.'
-          : `La diferencia previa es de ${formateadorMoneda.format(diferencia)} (${this.textoDiferencia(diferencia).toLowerCase()}).`,
+          : `La diferencia previa es de ${formatearMoneda(diferencia)} (${this.textoDiferencia(diferencia).toLowerCase()}).`,
       );
     }
     partes.push('Esta acción no se puede deshacer.');

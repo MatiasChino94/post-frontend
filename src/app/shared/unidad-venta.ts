@@ -19,6 +19,11 @@ export function redondearKg(valor: number): number {
   return Math.round(valor * 1_000_000_000) / 1_000_000_000;
 }
 
+/** Redondeo a milésimas (3 decimales). */
+export function redondear3(valor: number): number {
+  return Math.round(valor * 1000) / 1000;
+}
+
 /** Devuelve gramos exactos (hasta 6 decimales) a partir de kg. */
 export function gramosDesdeKg(cantidadKg: number): number {
   return Math.round(cantidadKg * 1_000_000_000) / 1_000_000;
@@ -26,6 +31,16 @@ export function gramosDesdeKg(cantidadKg: number): number {
 
 export function kgDesdeGramos(gramos: number): number {
   return redondearKg(gramos / 1000);
+}
+
+const formatoCantidad = new Intl.NumberFormat('es-AR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 9,
+});
+
+/** Formatea una cantidad numérica en es-AR con hasta 9 decimales sin ceros sobrantes. */
+export function formatearCantidad(cantidad: number): string {
+  return formatoCantidad.format(cantidad);
 }
 
 const formatoGramos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 6 });

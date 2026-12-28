@@ -1,6 +1,7 @@
 import { Component, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppIcon } from './icons/app-icon';
+import { ModalShell } from './modal-shell';
 
 interface AccesoRapido {
   readonly ruta: string;
@@ -34,24 +35,10 @@ const ACCESOS: readonly AccesoRapido[] = [
 /** Ayuda rápida del header del POS: flujo de venta, atajos y accesos directos. */
 @Component({
   selector: 'app-ayuda-dialog',
-  imports: [RouterLink, AppIcon],
-  host: {
-    '(document:keydown.escape)': 'cerrado.emit()',
-  },
+  imports: [RouterLink, AppIcon, ModalShell],
   template: `
-    <div
-      class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
-      role="presentation"
-      (click)="cerrado.emit()"
-    >
-      <section
-        class="w-full max-w-lg rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Ayuda rápida"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="flex items-start justify-between gap-3">
+    <app-modal-shell ariaLabel="Ayuda rápida" size="lg" (closed)="cerrado.emit()">
+      <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-3">
             <span class="rounded-xl bg-ink-800 p-2.5 text-white">
               <app-icon name="help-circle" class="h-6 w-6" />
@@ -153,8 +140,7 @@ const ACCESOS: readonly AccesoRapido[] = [
             </a>
           }
         </div>
-      </section>
-    </div>
+    </app-modal-shell>
   `,
 })
 export class AyudaDialog {

@@ -1,6 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { Producto, UnidadVenta, VentaItemDto } from '../../core/models';
+import { redondear2 } from '../../shared/pipes/moneda.pipe';
 import { normalizarUnidad, redondearKg } from '../../shared/unidad-venta';
+
+export { redondear2 };
 
 export interface ItemCarrito {
   readonly productoId: number;
@@ -8,15 +11,6 @@ export interface ItemCarrito {
   readonly precioUnitario: number;
   readonly cantidad: number;
   readonly unidadVenta: UnidadVenta;
-}
-
-/** Mismo redondeo que `utils/dinero.js` del back. */
-export function redondear2(valor: number): number {
-  return Math.round(valor * 100) / 100;
-}
-
-export function redondear3(valor: number): number {
-  return Math.round(valor * 1000) / 1000;
 }
 
 /** Subtotal de una línea tal como lo calcula el servidor: round2(precio × cantidad). */

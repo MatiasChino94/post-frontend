@@ -13,6 +13,7 @@ import { Producto, UnidadVenta } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ProductosService } from '../../services/productos.service';
 import { AppIcon } from '../../shared/icons/app-icon';
+import { Paginador } from '../../shared/paginador';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
 import { esPorPeso } from '../../shared/unidad-venta';
 import { FotoPicker } from './foto-picker';
@@ -40,7 +41,7 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
  */
 @Component({
   selector: 'app-productos-page',
-  imports: [ReactiveFormsModule, AppIcon, MonedaPipe, FotoPicker, ProductoDialog],
+  imports: [ReactiveFormsModule, AppIcon, MonedaPipe, Paginador, FotoPicker, ProductoDialog],
   template: `
     <div class="mx-auto w-full max-w-6xl">
       <h1 class="text-2xl font-bold text-stone-800">Productos y Precios</h1>
@@ -364,26 +365,14 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
               }
             </ul>
 
-            <div class="mt-5 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                (click)="cargarPagina(pagina() - 1)"
-                [disabled]="pagina() <= 1"
-                class="h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-              >
-                Anterior
-              </button>
-              <span class="text-sm font-medium text-stone-600">
-                Página {{ pagina() }} de {{ totalPaginas() }}
-              </span>
-              <button
-                type="button"
-                (click)="cargarPagina(pagina() + 1)"
-                [disabled]="pagina() >= totalPaginas()"
-                class="h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-              >
-                Siguiente
-              </button>
+            <div class="mt-5">
+              <app-paginador
+                [pagina]="pagina()"
+                [totalPaginas]="totalPaginas()"
+                [deshabilitado]="cargando()"
+                ariaLabel="Paginación de productos"
+                (paginaCambiada)="cargarPagina($event)"
+              />
             </div>
           }
         </section>

@@ -14,6 +14,7 @@ import { Producto, UnidadVenta } from '../../core/models';
 import { ProductosService } from '../../services/productos.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
+import { ModalShell } from '../../shared/modal-shell';
 import { FotoPicker } from './foto-picker';
 
 /**
@@ -24,24 +25,15 @@ import { FotoPicker } from './foto-picker';
  */
 @Component({
   selector: 'app-producto-dialog',
-  imports: [ReactiveFormsModule, AppIcon, ConfirmDialog, FotoPicker],
-  host: {
-    '(document:keydown.escape)': 'alEscape()',
-  },
+  imports: [ReactiveFormsModule, AppIcon, ConfirmDialog, FotoPicker, ModalShell],
   template: `
-    <div
-      class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
-      role="presentation"
-      (click)="cancelar()"
+    <app-modal-shell
+      ariaLabel="Modificar producto"
+      size="lg"
+      [closeDisabled]="enviando() || confirmarBaja()"
+      (closed)="cancelar()"
     >
-      <section
-        class="w-full max-w-lg rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Modificar producto"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="flex items-start justify-between gap-3">
+      <div class="flex items-start justify-between gap-3">
           <div>
             <h2 class="text-xl font-bold text-stone-800">Modificar producto</h2>
             <p class="mt-0.5 text-sm text-stone-500">
@@ -277,8 +269,7 @@ import { FotoPicker } from './foto-picker';
             </button>
           }
         </div>
-      </section>
-    </div>
+    </app-modal-shell>
 
     @if (confirmarBaja()) {
       <app-confirm-dialog
@@ -448,10 +439,6 @@ export class ProductoDialog implements OnInit {
 
   protected cancelar(): void {
     if (!this.enviando()) this.cerrado.emit();
-  }
-
-  protected alEscape(): void {
-    if (!this.confirmarBaja()) this.cancelar();
   }
 
   protected mensajeNombre(): string {

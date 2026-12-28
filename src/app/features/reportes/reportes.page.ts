@@ -8,14 +8,9 @@ import { AppIcon } from '../../shared/icons/app-icon';
 import { hoyLocal, sumarDias } from '../../shared/fecha-local';
 import { FechaCortaPipe } from '../../shared/pipes/fecha.pipe';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
-import { simboloUnidad } from '../../shared/unidad-venta';
+import { formatearCantidad, simboloUnidad } from '../../shared/unidad-venta';
 
 type Preset = 'hoy' | 'ayer' | '7d' | '30d' | 'personalizado';
-
-const formatoCantidad = new Intl.NumberFormat('es-AR', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 9,
-});
 
 /**
  * Reportes por rango de fechas: KPIs, desglose por método y por día
@@ -361,6 +356,7 @@ export class ReportesPage implements OnInit {
   protected readonly cargandoPorDia = signal(true);
   protected readonly cargandoTop = signal(true);
   protected readonly simboloUnidad = simboloUnidad;
+  protected readonly formatearCantidad = formatearCantidad;
 
   protected readonly errorResumen = signal<string | null>(null);
   protected readonly errorPorDia = signal<string | null>(null);
@@ -487,9 +483,5 @@ export class ReportesPage implements OnInit {
   protected porcentaje(valor: number, base: number): number {
     if (!base || base <= 0) return 0;
     return Math.round((valor / base) * 1000) / 10;
-  }
-
-  protected formatearCantidad(cantidad: number): string {
-    return formatoCantidad.format(cantidad);
   }
 }
