@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { MetodoVenta, ResumenReportes, VentaResumen } from '../../core/models';
 import { ReportesService } from '../../services/reportes.service';
@@ -415,6 +415,9 @@ export class VentasPage implements OnInit {
   protected readonly conteoMixto = signal<number | null>(null);
 
   protected readonly ventaEnDetalle = signal<VentaResumen | null>(null);
+  private resumenSub?: Subscription;
+  private listaSub?: Subscription;
+  private conteosSubs: Subscription[] = [];
 
   protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / LIMITE)));
 
@@ -448,9 +451,10 @@ export class VentasPage implements OnInit {
   }
 
   private cargarResumen(): void {
+    this.resumenSub?.unsubscribe();
     this.cargandoResumen.set(true);
     this.errorResumen.set(null);
-    this.reportesService
+    this.resumenSub = this.reportesService
       .resumen({ desde: this.desde(), hasta: this.hasta() })
       .pipe(
         finalize(() => this.cargandoResumen.set(false)),
@@ -462,9 +466,20 @@ export class VentasPage implements OnInit {
       });
   }
 
+  private asignarConteo(metodo: MetodoVenta | null, total: number): void {
+    if (metodo === null) this.conteoTodas.set(total);
+    else if (metodo === 'efectivo') this.conteoEfectivo.set(total);
+    else if (metodo === 'transferencia') this.conteoTransferencia.set(total);
+    else if (metodo === 'mixto') this.conteoMixto.set(total);
+  }
+
   private cargarConteos(): void {
+    for (const sub of this.conteosSubs) sub.unsubscribe();
+    this.conteosSubs = [];
+    const activo = this.metodoActivo();
     for (const metodo of METODOS_CON_CONTEO) {
-      this.ventasService
+      if (metodo === activo) continue;
+      const sub = this.ventasService
         .listar({
           ...this.parametrosRango(),
           pagina: 1,
@@ -473,26 +488,23 @@ export class VentasPage implements OnInit {
         })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (respuesta) => {
-            if (metodo === null) this.conteoTodas.set(respuesta.total);
-            else if (metodo === 'efectivo') this.conteoEfectivo.set(respuesta.total);
-            else if (metodo === 'transferencia') this.conteoTransferencia.set(respuesta.total);
-            else this.conteoMixto.set(respuesta.total);
-          },
+          next: (respuesta) => this.asignarConteo(metodo, respuesta.total),
           error: () => {
             // Sin conteo el chip se muestra sin número; la lista muestra su propio error si falla.
           },
         });
+      this.conteosSubs.push(sub);
     }
   }
 
   protected cargarPagina(pagina: number): void {
+    this.listaSub?.unsubscribe();
     const destino = Math.min(Math.max(1, pagina), Math.max(1, this.totalPaginas()));
     this.pagina.set(destino);
     this.cargando.set(true);
     this.errorCarga.set(null);
     const metodo = this.metodoActivo();
-    this.ventasService
+    this.listaSub = this.ventasService
       .listar({
         ...this.parametrosRango(),
         pagina: destino,
@@ -508,6 +520,7 @@ export class VentasPage implements OnInit {
           this.ventas.set(respuesta.ventas);
           this.total.set(respuesta.total);
           this.pagina.set(respuesta.pagina);
+          this.asignarConteo(metodo, respuesta.total);
           if (respuesta.ventas.length === 0 && respuesta.total > 0) {
             const ultima = Math.ceil(respuesta.total / LIMITE);
             if (respuesta.pagina > ultima) this.cargarPagina(ultima);

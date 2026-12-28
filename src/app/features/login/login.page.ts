@@ -104,7 +104,7 @@ import { AuthCard } from './auth-card';
             Crear el primer usuario
           </a>
         </p>
-        <p class="mt-3 text-xs text-stone-400">
+        <p class="mt-3 text-xs text-stone-500">
           ¿Olvidaste tu contraseña? Pedile ayuda a un familiar o encargado.
         </p>
       </div>

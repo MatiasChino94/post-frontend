@@ -26,12 +26,14 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
 @Component({
   selector: 'app-venta-detalle-dialog',
   imports: [AppIcon, ConfirmDialog, MonedaPipe, FechaHoraPipe, VentaPagosResumen],
+  host: {
+    '(document:keydown.escape)': 'alEscape()',
+  },
   template: `
     <div
       class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
       role="presentation"
       (click)="cerrado.emit()"
-      (keydown.escape)="cerrado.emit()"
     >
       <section
         class="w-full max-w-2xl rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl sm:p-7"
@@ -281,6 +283,10 @@ export class VentaDetalleDialog implements OnInit {
 
   protected formatearCantidad(cantidad: number): string {
     return formatoCantidad.format(cantidad);
+  }
+
+  protected alEscape(): void {
+    if (!this.confirmarAnular() && !this.anulando()) this.cerrado.emit();
   }
 
   protected formatearMonto(monto: number): string {

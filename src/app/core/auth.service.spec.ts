@@ -1,8 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 
 @Component({ selector: 'app-dummy-page', template: '' })
@@ -29,7 +30,7 @@ describe('AuthService', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideRouter([{ path: 'login', component: DummyPage }]),
       ],
@@ -67,6 +68,35 @@ describe('AuthService', () => {
     expect(auth.sesionVigente()).toBe(true);
 
     auth.logout();
+
+    expect(auth.sesionVigente()).toBe(false);
+    expect(localStorage.getItem('don-tito-token')).toBeNull();
+  });
+
+  it('init valida contra /auth/me enviando Bearer y conserva la sesión', async () => {
+    const token = tokenFalso(3600);
+    localStorage.setItem('don-tito-token', token);
+    const auth = TestBed.inject(AuthService);
+
+    const promesa = auth.init();
+    const req = httpMock.expectOne((r) => r.url.endsWith('/auth/me') && r.method === 'GET');
+    expect(req.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    req.flush({ id: 1, usuario: 'norma', created_at: '2026-12-19 09:00:00' });
+    await promesa;
+
+    expect(auth.sesionVigente()).toBe(true);
+    expect(auth.usuario()?.usuario).toBe('norma');
+  });
+
+  it('init limpia la sesión si /auth/me responde 401', async () => {
+    const token = tokenFalso(3600);
+    localStorage.setItem('don-tito-token', token);
+    const auth = TestBed.inject(AuthService);
+
+    const promesa = auth.init();
+    const req = httpMock.expectOne((r) => r.url.endsWith('/auth/me') && r.method === 'GET');
+    req.flush({ error: 'Token invalido' }, { status: 401, statusText: 'Unauthorized' });
+    await promesa;
 
     expect(auth.sesionVigente()).toBe(false);
     expect(localStorage.getItem('don-tito-token')).toBeNull();

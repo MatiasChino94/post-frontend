@@ -6,7 +6,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
+import { Subscription, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { urlImagen } from '../../core/api.config';
 import { Producto, UnidadVenta } from '../../core/models';
@@ -71,7 +71,7 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
             }
 
             <label for="prod-categoria" class="mt-5 block text-sm font-semibold text-stone-800">
-              2. Sección del almacén <span class="font-normal text-stone-400">(opcional)</span>
+              2. Sección del almacén <span class="font-normal text-stone-500">(opcional)</span>
             </label>
             <input
               id="prod-categoria"
@@ -131,7 +131,7 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
             <div class="mt-5 grid grid-cols-2 gap-4">
               <div>
                 <label for="prod-codigo" class="block text-sm font-semibold text-stone-800">
-                  4. Código de barras <span class="font-normal text-stone-400">(opcional)</span>
+                  4. Código de barras <span class="font-normal text-stone-500">(opcional)</span>
                 </label>
                 <input
                   id="prod-codigo"
@@ -175,7 +175,7 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
             </div>
 
             <span class="mt-5 block text-sm font-semibold text-stone-800" id="prod-foto-label">
-              6. Foto del producto <span class="font-normal text-stone-400">(opcional)</span>
+              6. Foto del producto <span class="font-normal text-stone-500">(opcional)</span>
             </span>
             <div class="mt-1.5" aria-labelledby="prod-foto-label">
               <app-foto-picker
@@ -340,7 +340,7 @@ const CATEGORIAS_SUGERIDAS: readonly string[] = [
                       {{ producto.nombre }}
                     </p>
                     @if (producto.codigo_barras) {
-                      <p class="text-xs text-stone-400">Cód. {{ producto.codigo_barras }}</p>
+                      <p class="text-xs text-stone-500">Cód. {{ producto.codigo_barras }}</p>
                     }
                   </div>
 
@@ -424,6 +424,7 @@ export class ProductosPage implements OnInit {
   protected readonly reiniciarFotoAlta = signal(0);
 
   protected readonly productoEnEdicion = signal<Producto | null>(null);
+  private listaSub?: Subscription;
 
   protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / LIMITE)));
 
@@ -458,6 +459,7 @@ export class ProductosPage implements OnInit {
   }
 
   protected cargarPagina(pagina: number): void {
+    this.listaSub?.unsubscribe();
     const destino = Math.min(Math.max(1, pagina), Math.max(1, this.totalPaginas()));
     this.pagina.set(destino);
     this.cargando.set(true);
@@ -468,7 +470,7 @@ export class ProductosPage implements OnInit {
       ...(this.terminoBuscado() ? { q: this.terminoBuscado() } : {}),
       ...(this.incluirInactivos() ? { incluir_inactivos: true } : {}),
     };
-    this.productosService
+    this.listaSub = this.productosService
       .listar(parametros)
       .pipe(
         finalize(() => this.cargando.set(false)),

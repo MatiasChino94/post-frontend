@@ -35,12 +35,14 @@ const ACCESOS: readonly AccesoRapido[] = [
 @Component({
   selector: 'app-ayuda-dialog',
   imports: [RouterLink, AppIcon],
+  host: {
+    '(document:keydown.escape)': 'cerrado.emit()',
+  },
   template: `
     <div
       class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
       role="presentation"
       (click)="cerrado.emit()"
-      (keydown.escape)="cerrado.emit()"
     >
       <section
         class="w-full max-w-lg rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
