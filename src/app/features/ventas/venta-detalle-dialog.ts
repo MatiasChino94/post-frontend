@@ -8,16 +8,12 @@ import { Venta, VentaResumen } from '../../core/models';
 import { VentasService } from '../../services/ventas.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AppIcon } from '../../shared/icons/app-icon';
-import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
-import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
 import { clasesMetodoPago, textoMetodoPago } from '../../shared/metodo-pago';
-import { esPorPeso, simboloUnidad } from '../../shared/unidad-venta';
+import { ModalShell } from '../../shared/modal-shell';
+import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
+import { MonedaPipe, formatearMoneda } from '../../shared/pipes/moneda.pipe';
+import { esPorPeso, formatearCantidad, simboloUnidad } from '../../shared/unidad-venta';
 import { VentaPagosResumen } from './venta-pagos-resumen';
-
-const formatoCantidad = new Intl.NumberFormat('es-AR', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 9,
-});
 
 /**
  * Detalle de una venta: ítems, pagos (con vuelto si hubo efectivo) y total oficial.
@@ -25,24 +21,15 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
  */
 @Component({
   selector: 'app-venta-detalle-dialog',
-  imports: [AppIcon, ConfirmDialog, MonedaPipe, FechaHoraPipe, VentaPagosResumen],
-  host: {
-    '(document:keydown.escape)': 'alEscape()',
-  },
+  imports: [AppIcon, ConfirmDialog, ModalShell, MonedaPipe, FechaHoraPipe, VentaPagosResumen],
   template: `
-    <div
-      class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
-      role="presentation"
-      (click)="cerrado.emit()"
+    <app-modal-shell
+      ariaLabel="Detalle de la venta"
+      size="2xl"
+      [closeDisabled]="anulando() || confirmarAnular()"
+      (closed)="cerrado.emit()"
     >
-      <section
-        class="w-full max-w-2xl rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl sm:p-7"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Detalle de la venta"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="flex items-start justify-between gap-3 border-b border-stone-200 pb-4">
+      <div class="flex items-start justify-between gap-3 border-b border-stone-200 pb-4">
           <div>
             <h2 class="flex flex-wrap items-center gap-2.5 text-2xl font-bold text-stone-900">
               Venta #{{ venta().id }}
@@ -191,8 +178,7 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
             </div>
           }
         }
-      </section>
-    </div>
+    </app-modal-shell>
 
     @if (confirmarAnular()) {
       <app-confirm-dialog
@@ -201,7 +187,7 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
           'Se va a anular la venta #' +
           venta().id +
           ' por ' +
-          formatearMonto(detalle()?.total ?? venta().total) +
+          formatearMoneda(detalle()?.total ?? venta().total) +
           '. Solo es posible con la caja abierta y no se puede deshacer.'
         "
         confirmLabel="Sí, anular venta"
@@ -234,6 +220,8 @@ export class VentaDetalleDialog implements OnInit {
   protected readonly clasesMetodoPago = clasesMetodoPago;
   protected readonly esPorPeso = esPorPeso;
   protected readonly simboloUnidad = simboloUnidad;
+  protected readonly formatearCantidad = formatearCantidad;
+  protected readonly formatearMoneda = formatearMoneda;
 
   ngOnInit(): void {
     this.cargarDetalle();
@@ -279,21 +267,5 @@ export class VentaDetalleDialog implements OnInit {
           }
         },
       });
-  }
-
-  protected formatearCantidad(cantidad: number): string {
-    return formatoCantidad.format(cantidad);
-  }
-
-  protected alEscape(): void {
-    if (!this.confirmarAnular() && !this.anulando()) this.cerrado.emit();
-  }
-
-  protected formatearMonto(monto: number): string {
-    return new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'ARS',
-      minimumFractionDigits: 2,
-    }).format(monto);
   }
 }

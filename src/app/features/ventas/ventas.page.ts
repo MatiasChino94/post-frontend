@@ -9,6 +9,7 @@ import { VentasService } from '../../services/ventas.service';
 import { AppIcon } from '../../shared/icons/app-icon';
 import { hoyLocal } from '../../shared/fecha-local';
 import { clasesMetodoPago, textoMetodoPago } from '../../shared/metodo-pago';
+import { Paginador } from '../../shared/paginador';
 import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
 import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
 import { VentaDetalleDialog } from './venta-detalle-dialog';
@@ -29,7 +30,7 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
  */
 @Component({
   selector: 'app-ventas-page',
-  imports: [RouterLink, AppIcon, MonedaPipe, FechaHoraPipe, VentaDetalleDialog],
+  imports: [RouterLink, AppIcon, MonedaPipe, FechaHoraPipe, Paginador, VentaDetalleDialog],
   template: `
     <div class="mx-auto w-full max-w-6xl">
       <div class="flex flex-wrap items-end justify-between gap-3">
@@ -355,26 +356,15 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
           }
         </ul>
 
-        <div class="mt-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            (click)="cargarPagina(pagina() - 1)"
-            [disabled]="pagina() <= 1 || cargando()"
-            class="h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-          >
-            Anterior
-          </button>
-          <span class="text-sm font-medium text-stone-600">
-            Página {{ pagina() }} de {{ totalPaginas() }} · {{ total() }} venta(s)
-          </span>
-          <button
-            type="button"
-            (click)="cargarPagina(pagina() + 1)"
-            [disabled]="pagina() >= totalPaginas() || cargando()"
-            class="h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-          >
-            Siguiente
-          </button>
+        <div class="mt-5">
+          <app-paginador
+            [pagina]="pagina()"
+            [totalPaginas]="totalPaginas()"
+            [resumenExtra]="total() + ' venta(s)'"
+            [deshabilitado]="cargando()"
+            ariaLabel="Paginación de ventas"
+            (paginaCambiada)="cargarPagina($event)"
+          />
         </div>
       }
     </div>

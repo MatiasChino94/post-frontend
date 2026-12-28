@@ -12,16 +12,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
-import { CrearVentaDto, MetodoVenta, Venta, VentaItemDto, VentaPagoDto } from '../../core/models';
+import { CrearVentaDto, Venta, VentaItemDto, VentaPagoDto } from '../../core/models';
 import { VentasService } from '../../services/ventas.service';
 import { AppIcon } from '../../shared/icons/app-icon';
+import { textoMetodoPago } from '../../shared/metodo-pago';
+import { ModalShell } from '../../shared/modal-shell';
 import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
-import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
-import { redondear2 } from './carrito';
+import { MonedaPipe, redondear2 } from '../../shared/pipes/moneda.pipe';
 
 type ModoCobro = 'efectivo' | 'transferencia' | 'mixto';
 
@@ -41,24 +42,15 @@ function generarClave(): string {
  */
 @Component({
   selector: 'app-payment-dialog',
-  imports: [ReactiveFormsModule, AppIcon, MonedaPipe, FechaHoraPipe],
-  host: {
-    '(document:keydown.escape)': 'cancelar()',
-  },
+  imports: [ReactiveFormsModule, AppIcon, ModalShell, MonedaPipe, FechaHoraPipe],
   template: `
-    <div
-      class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
-      role="presentation"
-      (click)="cancelar()"
+    <app-modal-shell
+      ariaLabel="Cobrar venta"
+      size="lg"
+      [closeDisabled]="enviando()"
+      (closed)="cancelar()"
     >
-      <section
-        class="w-full max-w-lg rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Cobrar venta"
-        (click)="$event.stopPropagation()"
-      >
-        @if (ventaExitosa(); as venta) {
+      @if (ventaExitosa(); as venta) {
           <div class="text-center">
             <span
               class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-50 text-brand-700"
@@ -68,7 +60,7 @@ function generarClave(): string {
             <h2 class="mt-4 text-2xl font-bold text-stone-800">Venta registrada</h2>
             <p class="mt-1 text-sm text-stone-500">
               Ticket #{{ venta.id }} · {{ venta.fecha | fechaHora }} ·
-              {{ textoMetodo(venta.metodo_pago) }}
+              {{ textoMetodoPago(venta.metodo_pago) }}
             </p>
             <p class="mt-4 text-sm font-semibold tracking-wide text-stone-500 uppercase">
               Total cobrado
@@ -290,8 +282,7 @@ function generarClave(): string {
             </button>
           </div>
         }
-      </section>
-    </div>
+    </app-modal-shell>
   `,
 })
 export class PaymentDialog implements OnInit, AfterViewInit {
@@ -307,6 +298,7 @@ export class PaymentDialog implements OnInit, AfterViewInit {
   /** El back avisó que ya no hay caja abierta: el padre bloquea el POS. */
   readonly sinCaja = output<void>();
 
+  protected readonly textoMetodoPago = textoMetodoPago;
   protected readonly modo = signal<ModoCobro>('efectivo');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -315,8 +307,12 @@ export class PaymentDialog implements OnInit, AfterViewInit {
   protected readonly controlRecibido = new FormControl<number | null>(null);
   protected readonly controlParte = new FormControl<number | null>(null);
 
-  private readonly recibidoEfectivo = signal<number | null>(null);
-  private readonly parteEfectivo = signal<number | null>(null);
+  private readonly recibidoEfectivo = toSignal(this.controlRecibido.valueChanges, {
+    initialValue: this.controlRecibido.value,
+  });
+  private readonly parteEfectivo = toSignal(this.controlParte.valueChanges, {
+    initialValue: this.controlParte.value,
+  });
 
   private claveIntento: string | null = null;
   private huellaIntento: string | null = null;
@@ -345,15 +341,6 @@ export class PaymentDialog implements OnInit, AfterViewInit {
   protected readonly puedeConfirmar = computed(
     () => !this.enviando() && this.ventaExitosa() === null && this.construirPagos() !== null,
   );
-
-  constructor() {
-    this.controlRecibido.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((valor) => this.recibidoEfectivo.set(valor));
-    this.controlParte.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((valor) => this.parteEfectivo.set(valor));
-  }
 
   private readonly inputRecibido = viewChild<ElementRef<HTMLInputElement>>('inputRecibido');
 
@@ -463,19 +450,6 @@ export class PaymentDialog implements OnInit, AfterViewInit {
       return;
     }
     this.cancelada.emit();
-  }
-
-  protected textoMetodo(metodo: MetodoVenta): string {
-    switch (metodo) {
-      case 'efectivo':
-        return 'Efectivo';
-      case 'transferencia':
-        return 'Transferencia';
-      case 'mixto':
-        return 'Mixto';
-      case 'tarjeta':
-        return 'Otro medio';
-    }
   }
 
   private clavePara(huella: string): string {
