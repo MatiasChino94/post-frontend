@@ -11,15 +11,16 @@ import { ProductosLista } from './productos-lista';
 
 const LIMITE = 50;
 const CATEGORIAS_SUGERIDAS: readonly string[] = [
-  'Almacén',
+  'Galletitas',
   'Fiambres',
   'Panadería',
-  'Carnicería',
+  'Golosinas',
+  'Lacteos',
   'Bebidas',
-  'Limpieza',
-  'Verdulería',
+  'Art.Limpieza',
+  'Cigarrillos',
   'Perfumería',
-  'Mascotas',
+  'Analgesicos',
   'Otros',
 ];
 
