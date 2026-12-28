@@ -19,9 +19,6 @@ import { PosTicketItem } from './pos-ticket-item';
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-xl font-bold text-stone-800">Ticket de venta</h2>
-          <p class="mt-0.5 text-sm text-stone-500">
-            {{ cantidadArticulos() }} artículo(s) anotado(s)
-          </p>
         </div>
         @if (hayItems()) {
           <button
