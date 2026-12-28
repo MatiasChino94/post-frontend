@@ -1,18 +1,16 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { MetodoVenta, ResumenReportes, VentaResumen } from '../../core/models';
 import { ReportesService } from '../../services/reportes.service';
 import { VentasService } from '../../services/ventas.service';
-import { AppIcon } from '../../shared/icons/app-icon';
 import { hoyLocal } from '../../shared/fecha-local';
-import { clasesMetodoPago, textoMetodoPago } from '../../shared/metodo-pago';
-import { Paginador } from '../../shared/paginador';
-import { FechaHoraPipe } from '../../shared/pipes/fecha.pipe';
-import { MonedaPipe } from '../../shared/pipes/moneda.pipe';
+import { AppIcon } from '../../shared/icons/app-icon';
 import { VentaDetalleDialog } from './venta-detalle-dialog';
+import { VentasFiltros } from './ventas-filtros';
+import { VentasKpis } from './ventas-kpis';
+import { VentasLista } from './ventas-lista';
 
 const LIMITE = 20;
 const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
@@ -23,14 +21,12 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
 ];
 
 /**
- * Ventas de hoy (según `docs/referencias/listado_de_ventas.JPG`):
- * KPIs del rango desde `/reportes/resumen`, filtros por fecha/método/anuladas
- * y lista paginada. El detalle (ítems y pagos) se abre en diálogo.
- * Los montos de los KPIs siempre vienen del back.
+ * Contenedor de la pantalla Ventas:
+ * coordina KPIs desde `/reportes/resumen`, filtros con conteos, listado paginado y detalle.
  */
 @Component({
   selector: 'app-ventas-page',
-  imports: [RouterLink, AppIcon, MonedaPipe, FechaHoraPipe, Paginador, VentaDetalleDialog],
+  imports: [AppIcon, VentasKpis, VentasFiltros, VentasLista, VentaDetalleDialog],
   template: `
     <div class="mx-auto w-full max-w-6xl">
       <div class="flex flex-wrap items-end justify-between gap-3">
@@ -54,319 +50,45 @@ const METODOS_CON_CONTEO: readonly (MetodoVenta | null)[] = [
         </button>
       </div>
 
-      <div class="mt-6 grid gap-4 sm:grid-cols-3">
-        <div class="rounded-2xl border border-ink-300 bg-white p-5 shadow-sm">
-          <p class="flex items-center justify-between text-sm font-bold text-stone-700">
-            {{ esHoy() ? 'Total vendido hoy' : 'Total vendido en el rango' }}
-            <app-icon name="calculator" class="h-5 w-5 text-stone-400" />
-          </p>
-          <p class="mt-2 text-3xl font-bold text-stone-800">
-            {{ resumen()?.total | moneda }}
-          </p>
-          <p class="mt-1 text-sm text-stone-500">
-            @if (resumen(); as r) {
-              {{ r.cantidad_ventas }} venta(s) · Ticket promedio {{ r.ticket_promedio | moneda }}
-            } @else {
-              —
-            }
-          </p>
-        </div>
-        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-          <p class="flex items-center justify-between text-sm font-bold text-stone-700">
-            En Efectivo
-            <app-icon name="cash" class="h-5 w-5 text-brand-700" />
-          </p>
-          <p class="mt-2 text-3xl font-bold text-brand-700">
-            {{ resumen()?.por_metodo?.efectivo | moneda }}
-          </p>
-          <p class="mt-1 text-sm text-stone-500">
-            @if (conteoEfectivo() !== null) {
-              {{ conteoEfectivo() }} venta(s) solo en efectivo
-            } @else {
-              —
-            }
-          </p>
-        </div>
-        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-          <p class="flex items-center justify-between text-sm font-bold text-stone-700">
-            Por Transferencia
-            <app-icon name="bank" class="h-5 w-5 text-ink-800" />
-          </p>
-          <p class="mt-2 text-3xl font-bold text-ink-800">
-            {{ resumen()?.por_metodo?.transferencia | moneda }}
-          </p>
-          <p class="mt-1 text-sm text-stone-500">
-            @if (conteoTransferencia() !== null) {
-              {{ conteoTransferencia() }} venta(s) solo por transferencia
-            } @else {
-              —
-            }
-          </p>
-        </div>
-      </div>
+      <app-ventas-kpis
+        [resumen]="resumen()"
+        [esHoy]="esHoy()"
+        [conteoEfectivo]="conteoEfectivo()"
+        [conteoTransferencia]="conteoTransferencia()"
+        [error]="errorResumen()"
+      />
 
-      @if (errorResumen()) {
-        <p
-          class="mt-4 rounded-xl border border-danger-600/30 bg-danger-50 px-4 py-3 text-sm font-medium text-danger-700"
-          role="alert"
-        >
-          No se pudieron cargar los totales: {{ errorResumen() }}
-        </p>
-      }
+      <app-ventas-filtros
+        [metodoActivo]="metodoActivo()"
+        [desde]="desde()"
+        [hasta]="hasta()"
+        [incluirAnuladas]="incluirAnuladas()"
+        [filtrosActivos]="filtrosActivos()"
+        [errorFiltros]="errorFiltros()"
+        [conteoTodas]="conteoTodas()"
+        [conteoEfectivo]="conteoEfectivo()"
+        [conteoTransferencia]="conteoTransferencia()"
+        [conteoMixto]="conteoMixto()"
+        (metodoElegido)="elegirMetodo($event)"
+        (desdeCambiado)="alCambiarDesde($event)"
+        (hastaCambiado)="alCambiarHasta($event)"
+        (incluirAnuladasCambiado)="alCambiarAnuladas($event)"
+        (limpiar)="limpiarFiltros()"
+      />
 
-      <section
-        class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
-        aria-label="Filtros de ventas"
-      >
-        <div class="flex flex-wrap items-end gap-4">
-          <div
-            class="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filtrar por método de pago"
-          >
-            <button
-              type="button"
-              (click)="elegirMetodo(null)"
-              [attr.aria-pressed]="metodoActivo() === null"
-              class="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors"
-              [class.bg-ink-800]="metodoActivo() === null"
-              [class.text-white]="metodoActivo() === null"
-              [class.border]="metodoActivo() !== null"
-              [class.border-stone-300]="metodoActivo() !== null"
-              [class.bg-white]="metodoActivo() !== null"
-              [class.text-stone-700]="metodoActivo() !== null"
-            >
-              <app-icon name="grid" class="h-4 w-4" />
-              Todas
-              @if (conteoTodas() !== null) {
-                ({{ conteoTodas() }})
-              }
-            </button>
-            <button
-              type="button"
-              (click)="elegirMetodo('efectivo')"
-              [attr.aria-pressed]="metodoActivo() === 'efectivo'"
-              class="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors"
-              [class.bg-ink-800]="metodoActivo() === 'efectivo'"
-              [class.text-white]="metodoActivo() === 'efectivo'"
-              [class.border]="metodoActivo() !== 'efectivo'"
-              [class.border-stone-300]="metodoActivo() !== 'efectivo'"
-              [class.bg-white]="metodoActivo() !== 'efectivo'"
-              [class.text-stone-700]="metodoActivo() !== 'efectivo'"
-            >
-              <app-icon name="cash" class="h-4 w-4" />
-              Solo Efectivo
-              @if (conteoEfectivo() !== null) {
-                ({{ conteoEfectivo() }})
-              }
-            </button>
-            <button
-              type="button"
-              (click)="elegirMetodo('transferencia')"
-              [attr.aria-pressed]="metodoActivo() === 'transferencia'"
-              class="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors"
-              [class.bg-ink-800]="metodoActivo() === 'transferencia'"
-              [class.text-white]="metodoActivo() === 'transferencia'"
-              [class.border]="metodoActivo() !== 'transferencia'"
-              [class.border-stone-300]="metodoActivo() !== 'transferencia'"
-              [class.bg-white]="metodoActivo() !== 'transferencia'"
-              [class.text-stone-700]="metodoActivo() !== 'transferencia'"
-            >
-              <app-icon name="bank" class="h-4 w-4" />
-              Solo Transferencia
-              @if (conteoTransferencia() !== null) {
-                ({{ conteoTransferencia() }})
-              }
-            </button>
-            <button
-              type="button"
-              (click)="elegirMetodo('mixto')"
-              [attr.aria-pressed]="metodoActivo() === 'mixto'"
-              class="flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors"
-              [class.bg-ink-800]="metodoActivo() === 'mixto'"
-              [class.text-white]="metodoActivo() === 'mixto'"
-              [class.border]="metodoActivo() !== 'mixto'"
-              [class.border-stone-300]="metodoActivo() !== 'mixto'"
-              [class.bg-white]="metodoActivo() !== 'mixto'"
-              [class.text-stone-700]="metodoActivo() !== 'mixto'"
-            >
-              <app-icon name="plus" class="h-4 w-4" />
-              Mixto
-              @if (conteoMixto() !== null) {
-                ({{ conteoMixto() }})
-              }
-            </button>
-          </div>
-
-          <a
-            routerLink="/caja"
-            class="ml-auto flex h-11 items-center gap-2 rounded-xl bg-peach-200 px-4 text-sm font-bold
-                   text-peach-800 transition-colors hover:bg-peach-300"
-          >
-            <app-icon name="lock" class="h-4 w-4" />
-            Cerrar caja del día
-          </a>
-        </div>
-
-        <div class="mt-4 flex flex-wrap items-end gap-4">
-          <div>
-            <label for="ventas-desde" class="text-sm font-semibold text-stone-800">Desde</label>
-            <input
-              id="ventas-desde"
-              type="date"
-              [value]="desde()"
-              (change)="alCambiarDesde($event)"
-              class="mt-1.5 h-11 rounded-xl border border-stone-300 bg-white px-3 text-base"
-            />
-          </div>
-          <div>
-            <label for="ventas-hasta" class="text-sm font-semibold text-stone-800">Hasta</label>
-            <input
-              id="ventas-hasta"
-              type="date"
-              [value]="hasta()"
-              (change)="alCambiarHasta($event)"
-              class="mt-1.5 h-11 rounded-xl border border-stone-300 bg-white px-3 text-base"
-            />
-          </div>
-          <label
-            class="flex h-11 cursor-pointer items-center gap-2 text-sm font-medium text-stone-700"
-          >
-            <input
-              id="incluir-anuladas"
-              type="checkbox"
-              [checked]="incluirAnuladas()"
-              (change)="alCambiarAnuladas($event)"
-              class="h-5 w-5 rounded border-stone-300 accent-brand-600"
-            />
-            Incluir anuladas
-          </label>
-          @if (filtrosActivos()) {
-            <button
-              type="button"
-              (click)="limpiarFiltros()"
-              class="h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50"
-            >
-              Limpiar filtros
-            </button>
-          }
-        </div>
-
-        @if (errorFiltros()) {
-          <p class="mt-3 text-xs font-medium text-danger-600" role="alert">{{ errorFiltros() }}</p>
-        }
-      </section>
-
-      <h2 class="mt-8 text-xl font-bold text-stone-800">Últimas ventas</h2>
-
-      @if (errorCarga()) {
-        <div class="mt-4 rounded-2xl border border-danger-600/30 bg-white p-6" role="alert">
-          <p class="font-semibold text-danger-700">No se pudo cargar la lista de ventas.</p>
-          <p class="mt-1 text-sm text-stone-500">{{ errorCarga() }}</p>
-          <button
-            type="button"
-            (click)="cargarTodo()"
-            class="mt-4 h-11 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white hover:opacity-90"
-          >
-            Reintentar
-          </button>
-        </div>
-      } @else if (cargando()) {
-        <div class="mt-4 flex animate-pulse flex-col gap-3" aria-label="Cargando ventas">
-          <div class="h-24 rounded-2xl bg-white"></div>
-          <div class="h-24 rounded-2xl bg-white"></div>
-          <div class="h-24 rounded-2xl bg-white"></div>
-        </div>
-      } @else if (ventas().length === 0) {
-        <div class="mt-4 rounded-2xl border border-stone-200 bg-white p-8 text-center">
-          <p class="font-semibold text-stone-800">No hay ventas en este rango.</p>
-          <p class="mt-1 text-sm text-stone-500">
-            Probá con otro rango de fechas o limpiá los filtros.
-          </p>
-          @if (filtrosActivos()) {
-            <button
-              type="button"
-              (click)="limpiarFiltros()"
-              class="mt-4 h-11 rounded-xl border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-700 hover:bg-stone-50"
-            >
-              Limpiar filtros
-            </button>
-          }
-        </div>
-      } @else {
-        <ul class="mt-4 flex flex-col gap-3">
-          @for (venta of ventas(); track venta.id) {
-            <li>
-              <button
-                type="button"
-                (click)="abrirDetalle(venta)"
-                [attr.aria-label]="'Ver detalle de la venta ' + venta.id"
-                class="group block w-full cursor-pointer rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-sm transition-all hover:border-ink-300 hover:bg-ink-50/30 hover:shadow"
-                [class.opacity-60]="venta.anulada"
-              >
-                <span class="flex flex-wrap items-center gap-3">
-                  <span class="font-mono text-lg font-bold text-stone-800">{{
-                    venta.fecha | fechaHora
-                  }}</span>
-                  <span
-                    class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold"
-                    [class]="clasesMetodoPago(venta.metodo_pago)"
-                  >
-                    <app-icon
-                      [name]="
-                        venta.metodo_pago === 'efectivo'
-                          ? 'cash'
-                          : venta.metodo_pago === 'transferencia'
-                            ? 'bank'
-                            : 'grid'
-                      "
-                      class="h-3.5 w-3.5"
-                    />
-                    {{ textoMetodoPago(venta.metodo_pago) }}
-                  </span>
-                  @if (venta.anulada) {
-                    <span
-                      class="rounded-full bg-stone-200 px-2.5 py-0.5 text-xs font-bold text-stone-600"
-                      >Anulada</span
-                    >
-                  }
-                  <span
-                    class="ml-auto text-xl font-bold text-ink-800"
-                    [class.line-through]="venta.anulada"
-                  >
-                    {{ venta.total | moneda }}
-                  </span>
-                </span>
-                <span class="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <span class="text-sm text-stone-500">
-                    Venta #{{ venta.id }}
-                    @if (venta.usuario) {
-                      · {{ venta.usuario }}
-                    }
-                  </span>
-                  <span
-                    class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink-200 bg-ink-50 px-3.5 text-sm font-semibold text-ink-800 transition-colors group-hover:border-ink-800 group-hover:bg-ink-800 group-hover:text-white"
-                  >
-                    <app-icon name="eye" class="h-4 w-4" />
-                    Ver detalle
-                  </span>
-                </span>
-              </button>
-            </li>
-          }
-        </ul>
-
-        <div class="mt-5">
-          <app-paginador
-            [pagina]="pagina()"
-            [totalPaginas]="totalPaginas()"
-            [resumenExtra]="total() + ' venta(s)'"
-            [deshabilitado]="cargando()"
-            ariaLabel="Paginación de ventas"
-            (paginaCambiada)="cargarPagina($event)"
-          />
-        </div>
-      }
+      <app-ventas-lista
+        [ventas]="ventas()"
+        [total]="total()"
+        [pagina]="pagina()"
+        [totalPaginas]="totalPaginas()"
+        [cargando]="cargando()"
+        [errorCarga]="errorCarga()"
+        [filtrosActivos]="filtrosActivos()"
+        (seleccionar)="ventaEnDetalle.set($event)"
+        (paginaCambiada)="cargarPagina($event)"
+        (reintentar)="cargarTodo()"
+        (limpiarFiltros)="limpiarFiltros()"
+      />
     </div>
 
     @if (ventaEnDetalle(); as venta) {
@@ -418,9 +140,6 @@ export class VentasPage implements OnInit {
   protected readonly filtrosActivos = computed(
     () => !this.esHoy() || this.metodoActivo() !== null || this.incluirAnuladas(),
   );
-
-  protected readonly textoMetodoPago = textoMetodoPago;
-  protected readonly clasesMetodoPago = clasesMetodoPago;
 
   ngOnInit(): void {
     this.cargarTodo();
@@ -526,16 +245,12 @@ export class VentasPage implements OnInit {
     this.cargarPagina(1);
   }
 
-  protected alCambiarDesde(evento: Event): void {
-    const valor = (evento.target as HTMLInputElement).value;
-    if (!valor) return;
+  protected alCambiarDesde(valor: string): void {
     this.desde.set(valor);
     this.validarYCargar();
   }
 
-  protected alCambiarHasta(evento: Event): void {
-    const valor = (evento.target as HTMLInputElement).value;
-    if (!valor) return;
+  protected alCambiarHasta(valor: string): void {
     this.hasta.set(valor);
     this.validarYCargar();
   }
@@ -550,8 +265,8 @@ export class VentasPage implements OnInit {
     this.cargarTodo();
   }
 
-  protected alCambiarAnuladas(evento: Event): void {
-    this.incluirAnuladas.set((evento.target as HTMLInputElement).checked);
+  protected alCambiarAnuladas(incluir: boolean): void {
+    this.incluirAnuladas.set(incluir);
     this.pagina.set(1);
     this.cargarTodo();
   }
@@ -564,9 +279,5 @@ export class VentasPage implements OnInit {
     this.errorFiltros.set(null);
     this.pagina.set(1);
     this.cargarTodo();
-  }
-
-  protected abrirDetalle(venta: VentaResumen): void {
-    this.ventaEnDetalle.set(venta);
   }
 }
