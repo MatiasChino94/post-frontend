@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Almacen Norma — Sistema de Punto de Venta (POS)">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2036" />
+      <stop offset="52%" stop-color="#1d3a5c" />
+      <stop offset="100%" stop-color="#233f62" />
+    </linearGradient>
+    <linearGradient id="brandAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <pattern id="dots" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#87a9c6" fill-opacity="0.16" />
+    </pattern>
+  </defs>
+
+  <!-- Fondo principal con esquinas redondeadas -->
+  <rect width="1200" height="300" rx="24" fill="url(#bgGrad)" />
+  <rect width="1200" height="300" rx="24" fill="url(#dots)" />
+
+  <!-- Acentos decorativos suaves -->
+  <circle cx="1080" cy="-20" r="190" fill="#10b981" fill-opacity="0.10" />
+  <circle cx="1140" cy="290" r="150" fill="#fadcb5" fill-opacity="0.08" />
+  <rect x="0" y="292" width="1200" height="8" rx="4" fill="url(#brandAccent)" />
+
+  <!-- Tarjeta del ícono oficial de tienda (AppIcon: store) -->
+  <g transform="translate(72, 78)">
+    <rect width="112" height="112" rx="26" fill="#ffffff" />
+    <g transform="translate(24, 24) scale(2.666)" fill="none" stroke="#1d3a5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l1.6-5h14.8L21 9" />
+      <path d="M4 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0" />
+      <path d="M5 11.5V20h14v-8.5" />
+      <path d="M9.5 20v-5h5v5" />
+    </g>
+  </g>
+
+  <!-- Textos principales -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <rect x="214" y="72" width="196" height="28" rx="14" fill="#ecfdf5" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.45" />
+    <circle cx="231" cy="86" r="4.5" fill="#34d399" />
+    <text x="244" y="91" fill="#d1fae5" font-size="13" font-weight="700" letter-spacing="0.4">PUNTO DE VENTA · ES-AR</text>
+
+    <text x="214" y="148" fill="#ffffff" font-size="52" font-weight="800" letter-spacing="-0.8">Almacen Norma</text>
+    <text x="214" y="184" fill="#dbe5f0" font-size="20" font-weight="500">
+      Caja de mostrador ágil: venta por unidad y peso exacto, arqueos, catálogo con fotos y reportes
+    </text>
+
+    <!-- Chips inferiores de stack y arquitectura -->
+    <g transform="translate(214, 212)" font-size="13.5" font-weight="700">
+      <rect x="0" y="0" width="128" height="34" rx="11" fill="#ffffff" />
+      <text x="64" y="22" fill="#1d3a5c" text-anchor="middle">Angular 22</text>
+
+      <rect x="140" y="0" width="146" height="34" rx="11" fill="#ffffff" />
+      <text x="213" y="22" fill="#1d3a5c" text-anchor="middle">Tailwind CSS v4</text>
+
+      <rect x="298" y="0" width="154" height="34" rx="11" fill="#fdeeda" />
+      <text x="375" y="22" fill="#6e420c" text-anchor="middle">Signals + RxJS</text>
+
+      <rect x="464" y="0" width="174" height="34" rx="11" fill="#059669" />
+      <text x="551" y="22" fill="#ffffff" text-anchor="middle">Cobro Idempotente</text>
+
+      <rect x="650" y="0" width="150" height="34" rx="11" fill="#162c46" stroke="#87a9c6" stroke-opacity="0.45" />
+      <text x="725" y="22" fill="#dbe5f0" text-anchor="middle">100% Teclado</text>
+    </g>
+  </g>
+</svg>
