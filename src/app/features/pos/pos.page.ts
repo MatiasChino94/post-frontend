@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
+import { Subscription, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { urlImagen } from '../../core/api.config';
 import { Producto } from '../../core/models';
@@ -330,7 +330,7 @@ const LIMITE_GRILLA = 50;
                   >
                     {{ cargandoMas() ? 'Cargando…' : 'Ver más productos' }}
                   </button>
-                  <p class="mt-2 text-xs text-stone-400">
+                  <p class="mt-2 text-xs text-stone-500">
                     {{ productos().length }} de {{ totalProductos() }} (afilá la búsqueda para
                     encontrar más rápido)
                   </p>
@@ -473,7 +473,7 @@ const LIMITE_GRILLA = 50;
                     carrito.total() | moneda
                   }}</span>
                 </div>
-                <p class="mt-1 text-xs text-stone-400">
+                <p class="mt-1 text-xs text-stone-500">
                   Vista previa: el total oficial lo confirma el servidor al cobrar.
                 </p>
                 <button
@@ -584,6 +584,8 @@ export class PosPage implements OnInit, AfterViewInit {
   protected readonly busqueda = new FormControl('', { nonNullable: true });
 
   private readonly buscadorInput = viewChild<ElementRef<HTMLInputElement>>('buscadorInput');
+  private cajaSub?: Subscription;
+  private grillaSub?: Subscription;
 
   constructor() {
     this.busqueda.valueChanges
@@ -605,9 +607,10 @@ export class PosPage implements OnInit, AfterViewInit {
   }
 
   protected verificarCaja(): void {
+    this.cajaSub?.unsubscribe();
     this.cargandoCaja.set(true);
     this.errorCaja.set(null);
-    this.cajaService
+    this.cajaSub = this.cajaService
       .actual()
       .pipe(
         finalize(() => this.cargandoCaja.set(false)),
@@ -650,8 +653,10 @@ export class PosPage implements OnInit, AfterViewInit {
   }
 
   private cargarPagina(pagina: number, reemplazar: boolean): void {
+    this.grillaSub?.unsubscribe();
     if (reemplazar) {
       this.cargandoProductos.set(true);
+      this.cargandoMas.set(false);
     } else {
       this.cargandoMas.set(true);
     }
@@ -662,7 +667,7 @@ export class PosPage implements OnInit, AfterViewInit {
       ...(this.terminoBuscado() ? { q: this.terminoBuscado() } : {}),
       ...(this.categoriaActiva() ? { categoria: this.categoriaActiva() as string } : {}),
     };
-    this.productosService
+    this.grillaSub = this.productosService
       .listar(parametros)
       .pipe(
         finalize(() => {

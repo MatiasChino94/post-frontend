@@ -1,6 +1,6 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { ReportePorDia, ReporteTopProductos, ResumenReportes } from '../../core/models';
 import { ReportesService } from '../../services/reportes.service';
@@ -260,7 +260,7 @@ const formatoCantidad = new Intl.NumberFormat('es-AR', {
                   <div class="flex items-center justify-between gap-3 text-sm">
                     <span class="font-semibold text-stone-800">
                       {{ dia.dia | fechaCorta }}
-                      <span class="ml-1 font-normal text-stone-400"
+                      <span class="ml-1 font-normal text-stone-500"
                         >({{ dia.cantidad_ventas }} venta(s))</span
                       >
                     </span>
@@ -365,6 +365,9 @@ export class ReportesPage implements OnInit {
   protected readonly errorResumen = signal<string | null>(null);
   protected readonly errorPorDia = signal<string | null>(null);
   protected readonly errorTop = signal<string | null>(null);
+  private resumenSub?: Subscription;
+  private porDiaSub?: Subscription;
+  private topSub?: Subscription;
 
   protected readonly maximoPorDia = computed(
     () => this.porDia()?.dias.reduce((maximo, dia) => Math.max(maximo, dia.total), 0) ?? 0,
@@ -434,9 +437,10 @@ export class ReportesPage implements OnInit {
   }
 
   private cargarResumen(): void {
+    this.resumenSub?.unsubscribe();
     this.cargandoResumen.set(true);
     this.errorResumen.set(null);
-    this.reportesService
+    this.resumenSub = this.reportesService
       .resumen(this.parametros())
       .pipe(
         finalize(() => this.cargandoResumen.set(false)),
@@ -449,9 +453,10 @@ export class ReportesPage implements OnInit {
   }
 
   private cargarPorDia(): void {
+    this.porDiaSub?.unsubscribe();
     this.cargandoPorDia.set(true);
     this.errorPorDia.set(null);
-    this.reportesService
+    this.porDiaSub = this.reportesService
       .porDia(this.parametros())
       .pipe(
         finalize(() => this.cargandoPorDia.set(false)),
@@ -464,9 +469,10 @@ export class ReportesPage implements OnInit {
   }
 
   private cargarTop(): void {
+    this.topSub?.unsubscribe();
     this.cargandoTop.set(true);
     this.errorTop.set(null);
-    this.reportesService
+    this.topSub = this.reportesService
       .topProductos({ ...this.parametros(), limite: 10 })
       .pipe(
         finalize(() => this.cargandoTop.set(false)),

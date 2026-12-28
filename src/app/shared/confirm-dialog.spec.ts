@@ -33,14 +33,16 @@ describe('ConfirmDialog', () => {
     expect(cancelado).toBe(true);
   });
 
-  it('Escape cancela (como tocar fuera del diálogo)', () => {
+  it('Escape cancela incluso si el foco quedó fuera del diálogo', () => {
     const fixture = crearDialogo();
-    let cancelado = false;
-    fixture.componentInstance.cancelled.subscribe(() => (cancelado = true));
+    let cancelado = 0;
+    fixture.componentInstance.cancelled.subscribe(() => cancelado++);
 
     const backdrop = fixture.nativeElement.querySelector('div') as HTMLElement;
     backdrop.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(cancelado).toBe(1);
 
-    expect(cancelado).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(cancelado).toBe(2);
   });
 });

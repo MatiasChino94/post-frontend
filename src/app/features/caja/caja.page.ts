@@ -6,7 +6,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { mensajeErrorHttp } from '../../core/api-error';
 import { ToastService } from '../../core/toast.service';
 import {
@@ -684,6 +684,9 @@ export class CajaPage implements OnInit {
   );
 
   private readonly montoContado = signal<number | null>(null);
+  private actualSub?: Subscription;
+  private movimientosSub?: Subscription;
+  private historialSub?: Subscription;
 
   /** Vista previa local (real − esperado). El número oficial lo devuelve el back. */
   protected readonly diferenciaPrevia = computed<number | null>(() => {
@@ -728,9 +731,10 @@ export class CajaPage implements OnInit {
   }
 
   protected cargarActual(): void {
+    this.actualSub?.unsubscribe();
     this.cargando.set(true);
     this.errorCarga.set(null);
-    this.cajaService
+    this.actualSub = this.cajaService
       .actual()
       .pipe(
         finalize(() => this.cargando.set(false)),
@@ -859,10 +863,11 @@ export class CajaPage implements OnInit {
   }
 
   protected cargarHistorial(pagina: number): void {
+    this.historialSub?.unsubscribe();
     const destino = Math.min(Math.max(1, pagina), this.totalPaginasHistorial());
     this.cargandoHistorial.set(true);
     this.errorHistorial.set(null);
-    this.cajaService
+    this.historialSub = this.cajaService
       .historial({ pagina: destino, limite: LIMITE_HISTORIAL })
       .pipe(
         finalize(() => this.cargandoHistorial.set(false)),
@@ -879,8 +884,9 @@ export class CajaPage implements OnInit {
   }
 
   private cargarMovimientos(): void {
+    this.movimientosSub?.unsubscribe();
     this.errorMovimientos.set(null);
-    this.cajaService
+    this.movimientosSub = this.cajaService
       .listarMovimientos()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

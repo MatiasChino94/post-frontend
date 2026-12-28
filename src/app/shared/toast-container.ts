@@ -12,6 +12,7 @@ import { AppIcon } from './icons/app-icon';
     >
       @for (toast of toasts.toasts(); track toast.id) {
         <div
+          [attr.role]="toast.kind === 'error' ? 'alert' : 'status'"
           class="pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg"
           [class.bg-brand-700]="toast.kind === 'success'"
           [class.border-brand-800]="toast.kind === 'success'"

@@ -8,8 +8,6 @@ export interface ItemCarrito {
   readonly precioUnitario: number;
   readonly cantidad: number;
   readonly unidadVenta: UnidadVenta;
-  readonly categoria: string | null;
-  readonly imagenUrl: string | null;
 }
 
 /** Mismo redondeo que `utils/dinero.js` del back. */
@@ -60,8 +58,6 @@ export class Carrito {
           precioUnitario: redondear2(producto.precio),
           cantidad: suma,
           unidadVenta: normalizarUnidad(producto.unidad_venta),
-          categoria: producto.categoria,
-          imagenUrl: producto.imagen_url,
         },
       ]);
       return;

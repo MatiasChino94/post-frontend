@@ -8,12 +8,14 @@ import { AppIcon } from './icons/app-icon';
 @Component({
   selector: 'app-confirm-dialog',
   imports: [AppIcon],
+  host: {
+    '(document:keydown.escape)': 'cancelled.emit()',
+  },
   template: `
     <div
       class="fixed inset-0 z-40 grid place-items-center bg-ink-950/50 p-4"
       role="presentation"
       (click)="onBackdrop()"
-      (keydown.escape)="cancelled.emit()"
     >
       <div
         role="alertdialog"

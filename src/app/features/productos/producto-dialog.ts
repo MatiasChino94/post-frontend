@@ -25,12 +25,14 @@ import { FotoPicker } from './foto-picker';
 @Component({
   selector: 'app-producto-dialog',
   imports: [ReactiveFormsModule, AppIcon, ConfirmDialog, FotoPicker],
+  host: {
+    '(document:keydown.escape)': 'alEscape()',
+  },
   template: `
     <div
       class="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-ink-950/50 p-4"
       role="presentation"
       (click)="cancelar()"
-      (keydown.escape)="cancelar()"
     >
       <section
         class="w-full max-w-lg rounded-2xl border border-ink-800/60 bg-white p-6 shadow-xl"
@@ -446,6 +448,10 @@ export class ProductoDialog implements OnInit {
 
   protected cancelar(): void {
     if (!this.enviando()) this.cerrado.emit();
+  }
+
+  protected alEscape(): void {
+    if (!this.confirmarBaja()) this.cancelar();
   }
 
   protected mensajeNombre(): string {
